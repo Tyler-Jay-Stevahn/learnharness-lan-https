@@ -95,7 +95,9 @@ function main() {
 		console.log(`  Network: https://${ip}:${port}`);
 	}
 	console.log(`  CA cert: ${paths.caCert}`);
-	console.log("  (First visit on another computer: accept the warning once, or download & trust ca-cert.pem from Settings -> LAN HTTPS.)");
+	console.log("  Note: LearnHarness has no login or password — anyone on this network can open it");
+	console.log("  and use your connected AI API keys. Only run on a trusted private network (never");
+	console.log("  public Wi-Fi), and never share ca-key.pem.");
 	console.log("");
 
 	if (opts.checkOnly) return;

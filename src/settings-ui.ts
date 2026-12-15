@@ -40,6 +40,34 @@ export function mountLanHttpsSettings(
 		banner.textContent = "Connected over plain HTTP on a network address. Browsers disable microphone dictation (getUserMedia) here until you switch to the HTTPS URL below.";
 	}
 
+	// ─── Plain-English informed consent card ───
+	const consentCard = document.createElement("div");
+	consentCard.className = "lh-https-consent";
+	const consentTitle = document.createElement("div");
+	consentTitle.className = "lh-https-consent-title";
+	consentTitle.textContent = "Before you use LAN HTTPS (plain-English summary)";
+	const consentList = document.createElement("ul");
+	consentList.className = "lh-https-consent-list";
+	for (const itemText of [
+		"Anyone on your Wi-Fi / local network can open LearnHarness: LearnHarness has no login or password, so another person on the same network who knows your IP and port could view your sessions and use your connected AI API keys. Only use this on a trusted private network (like home Wi-Fi) — never on public Wi-Fi (coffee shops, hotels, airports).",
+		"What trusting the local certificate (ca-cert.pem) means: Installing ca-cert.pem tells your browser or device to trust HTTPS certificates signed by this host computer. Your private signing key (ca-key.pem) stays on this machine and should never be shared with anyone. You can remove the CA from your browser or OS anytime.",
+		"Why HTTPS is needed: Browsers block microphone access (dictation) on plain http:// network addresses, so HTTPS is what lets dictation work from another computer on your home network.",
+	]) {
+		const li = document.createElement("li");
+		li.textContent = itemText;
+		consentList.append(li);
+	}
+	const consentLabel = document.createElement("label");
+	consentLabel.className = "lh-https-consent-check";
+	const consentCheckbox = document.createElement("input");
+	consentCheckbox.type = "checkbox";
+	consentCheckbox.className = "lh-https-checkbox";
+	consentCheckbox.setAttribute("aria-label", "I understand the risks and will only use LAN HTTPS on a trusted private network");
+	const consentCheckText = document.createElement("span");
+	consentCheckText.textContent = "I understand what this does and will only use it on a trusted private network.";
+	consentLabel.append(consentCheckbox, consentCheckText);
+	consentCard.append(consentTitle, consentList, consentLabel);
+
 	// ─── Certificate row ───
 	const certRow = document.createElement("div");
 	certRow.className = "lh-https-row";
@@ -160,7 +188,7 @@ export function mountLanHttpsSettings(
 	errorEl.setAttribute("role", "alert");
 	errorEl.hidden = true;
 
-	root.append(banner, certRow, sanBox, urlsSection, portRow, hostsSection, buildRow, cmdSection, errorEl);
+	root.append(banner, consentCard, certRow, sanBox, urlsSection, portRow, hostsSection, buildRow, cmdSection, errorEl);
 
 	function render() {
 		if (signal.aborted) return;
@@ -173,8 +201,13 @@ export function mountLanHttpsSettings(
 		}
 
 		const { cert, settings, opensslAvailable, opensslError } = status;
+		const consented = settings.acknowledgedRisks;
+		consentCheckbox.checked = consented;
+		consentCheckbox.disabled = busy;
+		consentCard.dataset.acknowledged = consented ? "true" : "false";
+
 		if (!cert.caExists || !cert.leafExists) {
-			certHint.textContent = "Not generated yet";
+			certHint.textContent = consented ? "Not generated yet" : "Check the confirmation box above to unlock certificate generation";
 			certGenBtn.textContent = "Generate";
 		} else if (cert.stale) {
 			certHint.textContent = "Network IPs or hosts changed — click Regenerate to update certificate";
@@ -183,8 +216,8 @@ export function mountLanHttpsSettings(
 			certHint.textContent = cert.expiresAt ? `Ready · expires ${cert.expiresAt}` : "Ready";
 			certGenBtn.textContent = "Regenerate";
 		}
-		certGenBtn.disabled = busy || !opensslAvailable;
-		caDownloadBtn.disabled = busy || !cert.caExists;
+		certGenBtn.disabled = busy || !opensslAvailable || !consented;
+		caDownloadBtn.disabled = busy || !cert.caExists || !consented;
 
 		const sanEntries = cert.sanList.length > 0 ? cert.sanList : cert.expectedSanList;
 		sanBox.textContent = sanEntries.length > 0
@@ -216,7 +249,11 @@ export function mountLanHttpsSettings(
 		buildCheckbox.checked = settings.buildCorePlugins;
 		buildCheckbox.disabled = busy;
 
-		cmdCode.textContent = status.launchCommand;
+		cmdSection.classList.toggle("is-locked", !consented);
+		cmdCode.textContent = consented
+			? status.launchCommand
+			: "Read the note above and check the confirmation box to show the HTTPS launch command.";
+		copyBtn.disabled = busy || !consented;
 		copyBtn.textContent = copyLabel;
 
 		const msg = errorText ?? opensslError;
@@ -242,6 +279,10 @@ export function mountLanHttpsSettings(
 			render();
 		}
 	}
+
+	consentCheckbox.addEventListener("change", () => {
+		void runAction(() => deps.saveSettings({ acknowledgedRisks: consentCheckbox.checked }));
+	});
 
 	certGenBtn.addEventListener("click", () => {
 		if (!status) return;

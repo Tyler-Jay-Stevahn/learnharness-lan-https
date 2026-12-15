@@ -1,8 +1,16 @@
-# LAN HTTPS for LearnHarness (Beta — v0.3.0)
+# LAN HTTPS for LearnHarness (Beta — v0.3.1)
 
-> **Status: Beta (`v0.3.0`)** — Functional and tested locally, with further testing and user-facing security guidance planned before a `1.0.0` release.
+> **Status: Beta (`v0.3.1`)** — Functional and tested locally, with further testing planned before a `1.0.0` release.
 
 Self-contained local CA, auto-SAN TLS certificate manager, and native HTTPS launcher for [LearnHarness](https://learnharness.ai). Keeps your LearnHarness checkout **100% vanilla** (zero core file edits) while enabling browser secure-context features such as microphone dictation (`getUserMedia`) from other computers on your local network without Tailscale or external proxies.
+
+## Before You Use This (Plain-English Security Note)
+
+Please understand what you are turning on before using this plugin:
+
+1. **Anyone on the same Wi-Fi / network can access LearnHarness:** Launching with `-H 0.0.0.0` makes LearnHarness reachable from other devices on your network. LearnHarness does not have user accounts or a password, so anyone on the same network who knows your IP address and port could view your sessions and use your configured AI API keys. **Only use this on a trusted private network (like home Wi-Fi) — never on public Wi-Fi (coffee shops, hotels, airports).**
+2. **What trusting `ca-cert.pem` does:** Installing `ca-cert.pem` tells your browser or operating system to trust HTTPS certificates signed by this host computer. Your private signing key (`ca-key.pem`) stays on your host machine inside `data/tls/` and should **never** be shared with anyone. You can remove the CA from your browser or OS trust store anytime.
+3. **Why HTTPS is needed:** Browsers disable microphone access (`getUserMedia`) on non-localhost `http://` addresses, so HTTPS is simply what lets dictation work from a second computer on your home network.
 
 ## Why a Plugin + Bundled Launcher?
 
@@ -29,9 +37,9 @@ Self-contained local CA, auto-SAN TLS certificate manager, and native HTTPS laun
 
 ## Installation & Usage
 
-1. Download `lan-https-0.3.0.zip` from Releases and extract it into `<plugins-directory>/lan-https/dist/` so `<plugins-directory>/lan-https/dist/manifest.json` exists.
+1. Download `lan-https-0.3.1.zip` from Releases and extract it into `<plugins-directory>/lan-https/dist/` so `<plugins-directory>/lan-https/dist/manifest.json` exists.
 2. In LearnHarness, open **Settings → Community plugins**, click **Refresh**, and enable **LAN HTTPS**.
-3. Open **Settings → LAN HTTPS** to generate your local CA/server certificate (or run the launcher once) and copy the launch command:
+3. Open **Settings → LAN HTTPS**, read the plain-English security note, check the confirmation box, generate your local CA/server certificate, and copy the launch command:
 
 ```bash
 node "<plugins-directory>/lan-https/dist/launch.cjs" --app "<learnharness-directory>" -p 6543

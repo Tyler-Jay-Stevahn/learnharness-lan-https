@@ -16,6 +16,9 @@ export function sanitizeSettings(raw: unknown): LanHttpsSettings {
 		buildCorePlugins: typeof rec.buildCorePlugins === "boolean"
 			? rec.buildCorePlugins
 			: DEFAULT_LAN_HTTPS_SETTINGS.buildCorePlugins,
+		acknowledgedRisks: typeof rec.acknowledgedRisks === "boolean"
+			? rec.acknowledgedRisks
+			: DEFAULT_LAN_HTTPS_SETTINGS.acknowledgedRisks,
 	};
 }
 

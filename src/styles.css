@@ -27,6 +27,50 @@
 	background: color-mix(in srgb, #f59e0b 14%, transparent);
 }
 
+.lh-https-consent {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+	border-radius: 8px;
+	border: 1px solid color-mix(in srgb, #f59e0b 50%, var(--border, #555));
+	background: color-mix(in srgb, #f59e0b 8%, transparent);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.lh-https-consent[data-acknowledged="true"] {
+	border-color: var(--border, #555);
+	background: color-mix(in srgb, var(--muted, #333) 35%, transparent);
+}
+
+.lh-https-consent-title {
+	font-weight: 600;
+	font-size: 12px;
+}
+
+.lh-https-consent-list {
+	margin: 0;
+	padding-left: 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	color: var(--muted-foreground, #888);
+}
+
+.lh-https-consent-check {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 2px;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.lh-https-section.is-locked {
+	opacity: 0.6;
+}
+
 .lh-https-row {
 	display: flex;
 	align-items: center;

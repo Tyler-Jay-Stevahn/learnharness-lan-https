@@ -32,10 +32,17 @@ test("settings store persists and sanitizes settings atomically", () => {
 	try {
 		const store = createSettingsStore(dir);
 		assert.deepEqual(store.read(), DEFAULT_LAN_HTTPS_SETTINGS);
-		const next = store.patch({ port: 8443, extraHosts: ["desk.local", "10.0.0.8"], buildCorePlugins: false });
+		assert.equal(store.read().acknowledgedRisks, false);
+		const next = store.patch({
+			port: 8443,
+			extraHosts: ["desk.local", "10.0.0.8"],
+			buildCorePlugins: false,
+			acknowledgedRisks: true,
+		});
 		assert.equal(next.port, 8443);
 		assert.deepEqual(next.extraHosts, ["desk.local", "10.0.0.8"]);
 		assert.equal(next.buildCorePlugins, false);
+		assert.equal(next.acknowledgedRisks, true);
 		assert.deepEqual(createSettingsStore(dir).read(), next);
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });

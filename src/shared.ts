@@ -8,12 +8,14 @@ export interface LanHttpsSettings {
 	port: number;
 	extraHosts: string[];
 	buildCorePlugins: boolean;
+	acknowledgedRisks: boolean;
 }
 
 export const DEFAULT_LAN_HTTPS_SETTINGS: LanHttpsSettings = {
 	port: DEFAULT_HTTPS_PORT,
 	extraHosts: [],
 	buildCorePlugins: true,
+	acknowledgedRisks: false,
 };
 
 export interface LanHttpsCertStatus {

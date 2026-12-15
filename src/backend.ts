@@ -48,6 +48,9 @@ export function activate(ctx: PluginBackendContext) {
 		const openssl = checkOpenssl();
 		if (!openssl.available) throw new Error(openssl.error ?? "openssl is unavailable");
 		const settings = settingsStore.read();
+		if (!settings.acknowledgedRisks) {
+			throw new Error("Please read the safety note and check the confirmation box first.");
+		}
 		ensureCerts(ctx.dataDirectory, { extraHosts: settings.extraHosts });
 		return emitStatus();
 	});
@@ -56,6 +59,9 @@ export function activate(ctx: PluginBackendContext) {
 		const openssl = checkOpenssl();
 		if (!openssl.available) throw new Error(openssl.error ?? "openssl is unavailable");
 		const settings = settingsStore.read();
+		if (!settings.acknowledgedRisks) {
+			throw new Error("Please read the safety note and check the confirmation box first.");
+		}
 		ensureCerts(ctx.dataDirectory, { extraHosts: settings.extraHosts, forceLeaf: true });
 		return emitStatus();
 	});
