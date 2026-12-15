@@ -3,7 +3,7 @@ import path from "node:path";
 import type { PluginBackendContext } from "learnharness-plugin-api";
 import { checkOpenssl, ensureCerts, inspectCertStatus, readPublicCaCertPem } from "./certs.ts";
 import { createSettingsStore } from "./settings-store.ts";
-import { formatLaunchCommand, type LanHttpsStatus } from "./shared.ts";
+import { formatLaunchCommand, resolveBindHost, type LanHttpsStatus } from "./shared.ts";
 
 export function activate(ctx: PluginBackendContext) {
 	const settingsStore = createSettingsStore(ctx.dataDirectory);
@@ -15,10 +15,18 @@ export function activate(ctx: PluginBackendContext) {
 		const openssl = checkOpenssl();
 		const { cert, san } = inspectCertStatus(ctx.dataDirectory, settings.extraHosts);
 		const port = settings.port;
-		const localUrls = [`https://localhost:${port}`];
-		const lanUrls = san.lanIps.map((ip) => `https://${ip}:${port}`);
+		const resolvedBindHost = resolveBindHost(settings.bindAddress, san.lanIps);
+		const localUrls = resolvedBindHost === "0.0.0.0" || resolvedBindHost === "localhost" || resolvedBindHost === "127.0.0.1"
+			? [`https://localhost:${port}`]
+			: [];
+		const lanUrls = resolvedBindHost === "0.0.0.0"
+			? san.lanIps.map((ip) => `https://${ip}:${port}`)
+			: resolvedBindHost === "localhost" || resolvedBindHost === "127.0.0.1"
+				? []
+				: [`https://${resolvedBindHost}:${port}`];
 		return {
 			settings,
+			resolvedBindHost,
 			opensslAvailable: openssl.available,
 			...(openssl.error ? { opensslError: openssl.error } : {}),
 			lanIps: san.lanIps,

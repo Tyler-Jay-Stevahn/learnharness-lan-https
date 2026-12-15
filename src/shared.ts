@@ -6,6 +6,7 @@ export const MAX_PORT = 65535;
 
 export interface LanHttpsSettings {
 	port: number;
+	bindAddress: string;
 	extraHosts: string[];
 	buildCorePlugins: boolean;
 	acknowledgedRisks: boolean;
@@ -13,6 +14,7 @@ export interface LanHttpsSettings {
 
 export const DEFAULT_LAN_HTTPS_SETTINGS: LanHttpsSettings = {
 	port: DEFAULT_HTTPS_PORT,
+	bindAddress: "auto",
 	extraHosts: [],
 	buildCorePlugins: true,
 	acknowledgedRisks: false,
@@ -31,6 +33,7 @@ export interface LanHttpsCertStatus {
 
 export interface LanHttpsStatus {
 	settings: LanHttpsSettings;
+	resolvedBindHost: string;
 	opensslAvailable: boolean;
 	opensslError?: string;
 	lanIps: string[];
@@ -84,6 +87,20 @@ export function parseExtraHosts(raw: unknown): string[] {
 		out.push(cleaned);
 	}
 	return out;
+}
+
+export function sanitizeBindAddress(value: unknown): string {
+	if (typeof value !== "string") return "auto";
+	const cleaned = value.trim().replace(/^\[|\]$/g, "");
+	if (!cleaned || cleaned.toLowerCase() === "auto") return "auto";
+	if (cleaned === "0.0.0.0") return "0.0.0.0";
+	return isValidHostEntry(cleaned) ? cleaned : "auto";
+}
+
+export function resolveBindHost(bindAddress: string, lanIps: readonly string[]): string {
+	const sanitized = sanitizeBindAddress(bindAddress);
+	if (sanitized === "auto") return lanIps[0] ?? "0.0.0.0";
+	return sanitized;
 }
 
 export function formatLaunchCommand(launcherPath: string, appRoot: string, port: number): string {

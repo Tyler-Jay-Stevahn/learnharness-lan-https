@@ -5,6 +5,7 @@ import {
 	clampPort,
 	DEFAULT_LAN_HTTPS_SETTINGS,
 	parseExtraHosts,
+	sanitizeBindAddress,
 	type LanHttpsSettings,
 } from "./shared.ts";
 
@@ -12,6 +13,7 @@ export function sanitizeSettings(raw: unknown): LanHttpsSettings {
 	const rec = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 	return {
 		port: clampPort(rec.port) ?? DEFAULT_LAN_HTTPS_SETTINGS.port,
+		bindAddress: sanitizeBindAddress(rec.bindAddress),
 		extraHosts: parseExtraHosts(rec.extraHosts),
 		buildCorePlugins: typeof rec.buildCorePlugins === "boolean"
 			? rec.buildCorePlugins

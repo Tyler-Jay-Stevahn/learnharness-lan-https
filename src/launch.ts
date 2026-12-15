@@ -8,12 +8,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { ensureCerts } from "./certs.ts";
 import { createSettingsStore } from "./settings-store.ts";
-import { clampPort } from "./shared.ts";
+import { clampPort, resolveBindHost, sanitizeBindAddress } from "./shared.ts";
 
 interface CliOptions {
 	appRoot: string;
 	dataDir: string;
 	portOverride?: number;
+	hostOverride?: string;
 	checkOnly: boolean;
 	skipBuild: boolean;
 	extraNextArgs: string[];
@@ -41,6 +42,7 @@ function parseCliArgs(argv: string[], pluginDistDir: string): CliOptions {
 	let appRoot = process.env.LH_APP_ROOT ? path.resolve(process.env.LH_APP_ROOT) : inferAppRoot(pluginDistDir);
 	let dataDir = path.resolve(pluginDistDir, "..", "data");
 	let portOverride: number | undefined;
+	let hostOverride: string | undefined;
 	let checkOnly = false;
 	let skipBuild = false;
 	const extraNextArgs: string[] = [];
@@ -63,12 +65,16 @@ function parseCliArgs(argv: string[], pluginDistDir: string): CliOptions {
 			portOverride = clampPort(argv[++i]);
 		} else if (arg.startsWith("--port=")) {
 			portOverride = clampPort(arg.slice("--port=".length));
+		} else if ((arg === "-H" || arg === "--host" || arg === "--hostname") && i + 1 < argv.length) {
+			hostOverride = sanitizeBindAddress(argv[++i]);
+		} else if (arg.startsWith("--host=")) {
+			hostOverride = sanitizeBindAddress(arg.slice("--host=".length));
 		} else {
 			extraNextArgs.push(arg);
 		}
 	}
 
-	return { appRoot, dataDir, portOverride, checkOnly, skipBuild, extraNextArgs };
+	return { appRoot, dataDir, portOverride, hostOverride, checkOnly, skipBuild, extraNextArgs };
 }
 
 function main() {
@@ -80,6 +86,7 @@ function main() {
 	const { paths, san, generatedCa, generatedLeaf } = ensureCerts(opts.dataDir, {
 		extraHosts: settings.extraHosts,
 	});
+	const bindHost = resolveBindHost(opts.hostOverride ?? settings.bindAddress, san.lanIps);
 
 	if (generatedCa) {
 		console.log(`[lan-https] Generated local LearnHarness CA in ${paths.tlsDir}`);
@@ -89,10 +96,14 @@ function main() {
 	}
 
 	console.log("");
-	console.log("[lan-https] Ready over HTTPS:");
-	console.log(`  Local:   https://localhost:${port}`);
-	for (const ip of san.lanIps) {
-		console.log(`  Network: https://${ip}:${port}`);
+	console.log(`[lan-https] Ready over HTTPS (bound to ${bindHost}):`);
+	if (bindHost === "0.0.0.0") {
+		console.log(`  Local:   https://localhost:${port}`);
+		for (const ip of san.lanIps) {
+			console.log(`  Network: https://${ip}:${port}`);
+		}
+	} else {
+		console.log(`  Address: https://${bindHost}:${port}`);
 	}
 	console.log(`  CA cert: ${paths.caCert}`);
 	console.log("  Note: LearnHarness has no login or password — anyone on this network can open it");
@@ -130,7 +141,7 @@ function main() {
 		nextBin,
 		[
 			"dev",
-			"-H", "0.0.0.0",
+			"-H", bindHost,
 			"-p", String(port),
 			"--experimental-https",
 			"--experimental-https-key", paths.serverKey,

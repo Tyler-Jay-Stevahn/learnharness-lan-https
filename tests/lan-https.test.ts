@@ -10,6 +10,8 @@ import {
 	DEFAULT_LAN_HTTPS_SETTINGS,
 	formatLaunchCommand,
 	parseExtraHosts,
+	resolveBindHost,
+	sanitizeBindAddress,
 } from "../src/shared.ts";
 
 test("port validation and extraHosts parsing filter invalid entries", () => {
@@ -20,6 +22,18 @@ test("port validation and extraHosts parsing filter invalid entries", () => {
 		parseExtraHosts("mybox.local, 192.168.1.50, MYBOX.local, bad host!, 999.1.1.1"),
 		["mybox.local", "192.168.1.50"],
 	);
+});
+
+test("bindAddress sanitization and resolution default to primary LAN IP", () => {
+	assert.equal(sanitizeBindAddress("auto"), "auto");
+	assert.equal(sanitizeBindAddress("0.0.0.0"), "0.0.0.0");
+	assert.equal(sanitizeBindAddress("192.168.1.13"), "192.168.1.13");
+	assert.equal(sanitizeBindAddress("bad host!"), "auto");
+
+	assert.equal(resolveBindHost("auto", ["192.168.1.13", "10.0.0.5"]), "192.168.1.13");
+	assert.equal(resolveBindHost("auto", []), "0.0.0.0");
+	assert.equal(resolveBindHost("0.0.0.0", ["192.168.1.13"]), "0.0.0.0");
+	assert.equal(resolveBindHost("10.0.0.5", ["192.168.1.13"]), "10.0.0.5");
 });
 
 test("formatLaunchCommand quotes paths containing spaces", () => {

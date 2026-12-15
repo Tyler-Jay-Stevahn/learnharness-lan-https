@@ -125,6 +125,21 @@ export function mountLanHttpsSettings(
 	portInput.setAttribute("aria-label", "HTTPS port");
 	portRow.append(portLabelWrap, portInput);
 
+	// ─── Bind address row ───
+	const bindRow = document.createElement("div");
+	bindRow.className = "lh-https-row";
+	const bindLabelWrap = document.createElement("div");
+	bindLabelWrap.className = "lh-https-label";
+	const bindTitle = document.createElement("span");
+	bindTitle.textContent = "Bind address";
+	const bindHint = document.createElement("span");
+	bindHint.className = "lh-https-hint";
+	bindLabelWrap.append(bindTitle, bindHint);
+	const bindSelect = document.createElement("select");
+	bindSelect.className = "lh-https-select";
+	bindSelect.setAttribute("aria-label", "HTTPS bind address");
+	bindRow.append(bindLabelWrap, bindSelect);
+
 	// ─── Extra hosts row ───
 	const hostsSection = document.createElement("div");
 	hostsSection.className = "lh-https-section";
@@ -188,7 +203,7 @@ export function mountLanHttpsSettings(
 	errorEl.setAttribute("role", "alert");
 	errorEl.hidden = true;
 
-	root.append(banner, consentCard, certRow, sanBox, urlsSection, portRow, hostsSection, buildRow, cmdSection, errorEl);
+	root.append(banner, consentCard, certRow, sanBox, urlsSection, portRow, bindRow, hostsSection, buildRow, cmdSection, errorEl);
 
 	function render() {
 		if (signal.aborted) return;
@@ -239,6 +254,34 @@ export function mountLanHttpsSettings(
 			portInput.value = String(settings.port);
 		}
 		portInput.disabled = busy;
+
+		// Populate bind-address dropdown options
+		const primaryIp = status.lanIps[0];
+		const bindOptions: Array<{ value: string; label: string }> = [
+			{
+				value: "auto",
+				label: primaryIp ? `Auto — ${primaryIp} (Recommended)` : "Auto — primary LAN IP",
+			},
+		];
+		for (const ip of status.lanIps) {
+			bindOptions.push({ value: ip, label: ip });
+		}
+		bindOptions.push({ value: "0.0.0.0", label: "All interfaces (0.0.0.0)" });
+		if (!bindOptions.some((o) => o.value === settings.bindAddress)) {
+			bindOptions.push({ value: settings.bindAddress, label: settings.bindAddress });
+		}
+		bindSelect.innerHTML = "";
+		for (const opt of bindOptions) {
+			const el = document.createElement("option");
+			el.value = opt.value;
+			el.textContent = opt.label;
+			bindSelect.append(el);
+		}
+		bindSelect.value = settings.bindAddress;
+		bindSelect.disabled = busy;
+		bindHint.textContent = status.resolvedBindHost === "0.0.0.0"
+			? "Answers on localhost and LAN IPs, but Next.js dev mode may block /_next/hmr on LAN IPs unless allowedDevOrigins is added to next.config.ts."
+			: `Binds -H ${status.resolvedBindHost} so Next.js automatically allows this LAN IP with zero edits to next.config.ts. Open https://${status.resolvedBindHost}:${settings.port} on both this PC and LAN devices.`;
 
 		if (document.activeElement !== hostsInput) {
 			hostsInput.value = settings.extraHosts.join(", ");
@@ -327,6 +370,10 @@ export function mountLanHttpsSettings(
 			commitPort();
 			portInput.blur();
 		}
+	});
+
+	bindSelect.addEventListener("change", () => {
+		void runAction(() => deps.saveSettings({ bindAddress: bindSelect.value }));
 	});
 
 	const commitHosts = () => {
