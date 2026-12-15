@@ -3,7 +3,7 @@ import type { PluginFrontendContext } from "learnharness-plugin-api";
 import { mountLanHttpsSettings } from "./settings-ui.ts";
 import type { LanHttpsSettings, LanHttpsStatus } from "./shared.ts";
 
-const ICON_SHIELD_ALERT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>`;
+const ICON_SHIELD_ALERT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>`;
 
 export function activate(ctx: PluginFrontendContext) {
 	const statusListeners = new Set<(status: LanHttpsStatus) => void>();
@@ -22,8 +22,9 @@ export function activate(ctx: PluginFrontendContext) {
 		void ctx.call<LanHttpsStatus>("getStatus").then(publish).catch(() => {});
 	});
 
-	// 1. Plugin Settings page
+	// 1. Plugin Settings page (built with native controlled ctx.ui widgets)
 	ctx.registerSettings((container, signal) => mountLanHttpsSettings(container, signal, {
+		ui: ctx.ui,
 		getStatus: async () => {
 			const s = await ctx.call<LanHttpsStatus>("getStatus");
 			publish(s);
@@ -56,21 +57,24 @@ export function activate(ctx: PluginFrontendContext) {
 		ctx.registerTopBarItem({
 			id: "lan-https-hint",
 			label: "LAN HTTPS",
-			width: 120,
+			width: 124,
 			sessions: ["teaching", "practice"],
 			mount(container, context) {
-				const btn = document.createElement("button");
-				btn.type = "button";
-				btn.className = "lh-https-topbar-warn";
-				btn.innerHTML = `<span class="lh-https-topbar-icon">${ICON_SHIELD_ALERT}</span><span>Use HTTPS</span>`;
-				btn.title = "Microphone dictation requires HTTPS on a network IP — click to open LAN HTTPS settings";
-				btn.addEventListener("click", () => {
-					ctx.app.openSettings();
-				});
-				container.appendChild(btn);
-				const cleanup = () => { btn.remove(); };
-				context.signal.addEventListener("abort", cleanup, { once: true });
-				return cleanup;
+				const handle = ctx.ui.mountButton(
+					container,
+					{
+						label: "Use HTTPS",
+						icon: ICON_SHIELD_ALERT,
+						variant: "outline",
+						size: "sm",
+						title: "Microphone dictation requires HTTPS on a network IP — click to open LAN HTTPS settings",
+						onClick: () => {
+							ctx.app.openSettings();
+						},
+					},
+					{ signal: context.signal },
+				);
+				return () => handle.dispose();
 			},
 		});
 	}
