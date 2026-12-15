@@ -175,6 +175,12 @@
 	white-space: nowrap;
 }
 
+.lh-https-restart-note {
+	margin: 2px 0 0;
+	font-size: 12px;
+	color: color-mix(in srgb, #22c55e 85%, var(--foreground, inherit));
+}
+
 .lh-https-error {
 	margin: 0;
 	font-size: 12px;

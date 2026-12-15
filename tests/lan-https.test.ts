@@ -36,9 +36,15 @@ test("bindAddress sanitization and resolution default to primary LAN IP", () => 
 	assert.equal(resolveBindHost("10.0.0.5", ["192.168.1.13"]), "10.0.0.5");
 });
 
-test("formatLaunchCommand quotes paths containing spaces", () => {
-	const cmd = formatLaunchCommand("/opt/my dir/launch.cjs", "/home/user/learnharness", 6543);
-	assert.equal(cmd, 'node "/opt/my dir/launch.cjs" --app /home/user/learnharness -p 6543');
+test("formatLaunchCommand omits --app when inside app root and quotes paths with spaces", () => {
+	assert.equal(
+		formatLaunchCommand("/home/user/learnharness/data/plugins/lan-https/dist/launch.cjs", "/home/user/learnharness"),
+		"node /home/user/learnharness/data/plugins/lan-https/dist/launch.cjs",
+	);
+	assert.equal(
+		formatLaunchCommand("/opt/my dir/launch.cjs", "/home/user/learnharness"),
+		'node "/opt/my dir/launch.cjs" --app /home/user/learnharness',
+	);
 });
 
 test("settings store persists and sanitizes settings atomically", () => {

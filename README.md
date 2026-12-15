@@ -1,6 +1,6 @@
-# LAN HTTPS for LearnHarness (Beta — v0.3.4)
+# LAN HTTPS for LearnHarness (Beta — v0.3.5)
 
-> **Status: Beta (`v0.3.4`)** — Functional and tested locally, with further testing planned before a `1.0.0` release.
+> **Status: Beta (`v0.3.5`)** — Functional and tested locally, with further testing planned before a `1.0.0` release.
 
 Self-contained local CA, auto-SAN TLS certificate manager, and native HTTPS launcher for [LearnHarness](https://learnharness.ai). Keeps your LearnHarness checkout **100% vanilla** (zero core file edits) while enabling browser secure-context features such as microphone dictation (`getUserMedia`) from other computers on your local network without Tailscale or external proxies.
 
@@ -45,7 +45,7 @@ Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a differen
 ```bash
 PLUGINS_DIR="$HOME/learnharness/data/plugins"
 mkdir -p "$PLUGINS_DIR"
-curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.4/lan-https-0.3.4.zip" -o /tmp/lan-https.zip
+curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.5/lan-https-0.3.5.zip" -o /tmp/lan-https.zip
 rm -rf "$PLUGINS_DIR/lan-https/dist"
 unzip -qo /tmp/lan-https.zip -d "$PLUGINS_DIR"
 rm -f /tmp/lan-https.zip
@@ -57,7 +57,7 @@ rm -f /tmp/lan-https.zip
 $PluginsDir = "$HOME\learnharness\data\plugins"
 New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
 $ZipPath = Join-Path $env:TEMP "lan-https.zip"
-Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.4/lan-https-0.3.4.zip" -OutFile $ZipPath
+Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.5/lan-https-0.3.5.zip" -OutFile $ZipPath
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $PluginsDir "lan-https\dist")
 Expand-Archive -Path $ZipPath -DestinationPath $PluginsDir -Force
 Remove-Item -Force $ZipPath
@@ -73,7 +73,7 @@ Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a differen
 PLUGINS_DIR="$HOME/learnharness/data/plugins"
 mkdir -p "$PLUGINS_DIR"
 rm -rf /tmp/learnharness-lan-https
-git clone --branch v0.3.4 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
+git clone --branch v0.3.5 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
 cd /tmp/learnharness-lan-https
 npm ci
 npm run install:local -- "$PLUGINS_DIR"
@@ -88,7 +88,7 @@ $PluginsDir = "$HOME\learnharness\data\plugins"
 New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
 $BuildDir = Join-Path $env:TEMP "learnharness-lan-https"
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $BuildDir
-git clone --branch v0.3.4 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
+git clone --branch v0.3.5 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
 Push-Location $BuildDir
 npm ci
 npm run install:local -- "$PluginsDir"
@@ -98,15 +98,29 @@ Remove-Item -Recurse -Force $BuildDir
 
 ### Enable and Launch Over HTTPS
 
-1. In LearnHarness, open **Settings → Community plugins**, enable **Community plugins** if it is off, click **Refresh**, and toggle **LAN HTTPS** on. *(If you are updating an already-loaded version, restart LearnHarness first.)*
-2. Open **Settings → LAN HTTPS**, read the plain-English security note, check the confirmation box, and click **Generate**.
-3. Copy the launch command shown in **Settings → LAN HTTPS** (or run the default command below) after stopping any running LearnHarness dev server:
+1. Start LearnHarness once (`npm run dev`), open **Settings → Community plugins**, enable **Community plugins** if it is off, click **Refresh**, and toggle **LAN HTTPS** on. *(If you are updating an already-loaded version, restart LearnHarness first.)*
+2. Open **Settings → LAN HTTPS**, read the plain-English security note, check the confirmation box, pick your desired **HTTPS port** / **Bind address** (defaults to `6543` and `Auto — primary LAN IP`), click **Save** if changed, and click **Generate**.
+3. Stop `npm run dev` (`Ctrl+C`), and from now on start LearnHarness with this single command (no port or host flags needed — it automatically reads your saved settings on every launch):
 
 ```bash
-node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs" --app "$HOME/learnharness" -p 6543
+node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs"
 ```
 
-4. Open the `https://<your-lan-ip>:6543` address printed in your terminal on this computer or another device on your home network. On the first visit, either accept the browser warning once or download and trust `learnharness-local-ca.pem` from **Settings → LAN HTTPS**.
+*(Windows PowerShell:)*
+
+```powershell
+node "$HOME\learnharness\data\plugins\lan-https\dist\launch.cjs"
+```
+
+*(Optional — save it as a one-click launcher script on Linux/macOS so you can run `bash ~/lh-https.sh` every time:)*
+
+```bash
+printf '#!/usr/bin/env bash\nexec node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs" "$@"\n' > "$HOME/lh-https.sh"
+chmod +x "$HOME/lh-https.sh"
+```
+
+4. Whenever you change **Port**, **Bind address**, or **Extra hostnames / IPs** in **Settings → LAN HTTPS** and click **Save**, simply stop and restart that same launcher — your new saved settings take effect automatically.
+5. Open the `https://<your-lan-ip>:<port>` address printed in your terminal on this computer or another device on your home network. On the first visit, either accept the browser warning once or download and trust `learnharness-local-ca.pem` from **Settings → LAN HTTPS**.
 
 ### Updating Safely
 

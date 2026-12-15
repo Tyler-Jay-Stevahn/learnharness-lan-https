@@ -103,7 +103,14 @@ export function resolveBindHost(bindAddress: string, lanIps: readonly string[]):
 	return sanitized;
 }
 
-export function formatLaunchCommand(launcherPath: string, appRoot: string, port: number): string {
+export function formatLaunchCommand(launcherPath: string, appRoot?: string): string {
 	const quote = (value: string) => (/[\s"'$`\\]/.test(value) ? `"${value.replace(/(["\\$`])/g, "\\$1")}"` : value);
-	return `node ${quote(launcherPath)} --app ${quote(appRoot)} -p ${port}`;
+	if (appRoot) {
+		const normRoot = appRoot.replace(/[\\/]+$/, "");
+		const insideApp = launcherPath.startsWith(`${normRoot}/`) || launcherPath.startsWith(`${normRoot}\\`);
+		if (!insideApp) {
+			return `node ${quote(launcherPath)} --app ${quote(appRoot)}`;
+		}
+	}
+	return `node ${quote(launcherPath)}`;
 }

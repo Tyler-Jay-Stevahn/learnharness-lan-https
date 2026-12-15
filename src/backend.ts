@@ -33,7 +33,7 @@ export function activate(ctx: PluginBackendContext) {
 			localUrls,
 			lanUrls,
 			cert,
-			launchCommand: formatLaunchCommand(launcherPath, appRoot, port),
+			launchCommand: formatLaunchCommand(launcherPath, appRoot),
 			appRoot,
 			launcherPath,
 		};

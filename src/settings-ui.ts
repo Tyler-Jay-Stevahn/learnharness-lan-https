@@ -33,6 +33,7 @@ export function mountLanHttpsSettings(
 	let status: LanHttpsStatus | null = null;
 	let busy = false;
 	let errorText: string | null = null;
+	let restartNote = false;
 	let copyLabel = "Copy";
 	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 	let portDraft = "";
@@ -195,14 +196,21 @@ export function mountLanHttpsSettings(
 	cmdSection.className = "lh-https-section";
 	const cmdTitle = doc.createElement("span");
 	cmdTitle.className = "lh-https-section-title";
-	cmdTitle.textContent = "HTTPS Launch Command (keeps LearnHarness vanilla)";
+	cmdTitle.textContent = "HTTPS Launch Command (replaces npm run dev)";
+	const cmdHint = doc.createElement("span");
+	cmdHint.className = "lh-https-hint";
+	cmdHint.textContent = "Use this command instead of npm run dev (save it once in a script or shortcut). Whenever you save a new port, bind address, or host above, just stop and restart it — your saved settings load automatically.";
 	const cmdRow = doc.createElement("div");
 	cmdRow.className = "lh-https-cmd-row";
 	const cmdCode = doc.createElement("code");
 	cmdCode.className = "lh-https-code";
 	const copySlot = doc.createElement("span");
 	cmdRow.append(cmdCode, copySlot);
-	cmdSection.append(cmdTitle, cmdRow);
+	const restartBanner = doc.createElement("p");
+	restartBanner.className = "lh-https-restart-note";
+	restartBanner.textContent = "Settings saved — stop and restart your LAN HTTPS launcher to apply the changes.";
+	restartBanner.hidden = true;
+	cmdSection.append(cmdTitle, cmdHint, cmdRow, restartBanner);
 
 	// ─── Error ───
 	const errorEl = doc.createElement("p");
@@ -212,13 +220,14 @@ export function mountLanHttpsSettings(
 
 	root.append(banner, consentCard, certRow, sanBox, urlsSection, portRow, bindRow, hostsSection, buildRow, cmdSection, errorEl);
 
-	async function runAction(fn: () => Promise<LanHttpsStatus>) {
+	async function runAction(fn: () => Promise<LanHttpsStatus>, markRestart = false) {
 		if (busy || disposed || signal.aborted) return;
 		busy = true;
 		errorText = null;
 		render();
 		try {
 			status = await fn();
+			if (markRestart) restartNote = true;
 		} catch (error) {
 			errorText = error instanceof Error ? error.message : "Operation failed";
 		} finally {
@@ -319,7 +328,7 @@ export function mountLanHttpsSettings(
 					return;
 				}
 				portDirty = false;
-				return runAction(() => deps.saveSettings({ port: parsed }));
+				return runAction(() => deps.saveSettings({ port: parsed }), true);
 			},
 		},
 		{ signal },
@@ -332,7 +341,7 @@ export function mountLanHttpsSettings(
 			value: "auto",
 			options: [{ value: "auto", label: "Auto — primary LAN IP" }],
 			disabled: true,
-			onChange: (value) => runAction(() => deps.saveSettings({ bindAddress: value })),
+			onChange: (value) => runAction(() => deps.saveSettings({ bindAddress: value }), true),
 		},
 		{ signal },
 	);
@@ -364,7 +373,7 @@ export function mountLanHttpsSettings(
 			onClick: () => {
 				const parsed = parseExtraHosts(hostsDraft);
 				hostsDirty = false;
-				return runAction(() => deps.saveSettings({ extraHosts: parsed }));
+				return runAction(() => deps.saveSettings({ extraHosts: parsed }), true);
 			},
 		},
 		{ signal },
@@ -376,7 +385,7 @@ export function mountLanHttpsSettings(
 			label: "Build core plugins on launch",
 			checked: true,
 			disabled: true,
-			onChange: (checked) => runAction(() => deps.saveSettings({ buildCorePlugins: checked })),
+			onChange: (checked) => runAction(() => deps.saveSettings({ buildCorePlugins: checked }), true),
 		},
 		{ signal },
 	);
@@ -507,6 +516,7 @@ export function mountLanHttpsSettings(
 			? status.launchCommand
 			: "Read the note above and check the confirmation box to show the HTTPS launch command.";
 		copyBtnHandle.update({ label: copyLabel, disabled: busy || !consented });
+		restartBanner.hidden = !restartNote;
 
 		const msg = errorText ?? opensslError;
 		if (msg) {
