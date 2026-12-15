@@ -191,26 +191,37 @@ export function mountLanHttpsSettings(
 	const buildSlot = doc.createElement("span");
 	buildRow.append(buildLabelWrap, buildSlot);
 
-	// ─── Launch command ───
+	// ─── Step-by-step launch box (placed near top so users cannot miss it) ───
 	const cmdSection = doc.createElement("div");
-	cmdSection.className = "lh-https-section";
-	const cmdTitle = doc.createElement("span");
-	cmdTitle.className = "lh-https-section-title";
-	cmdTitle.textContent = "HTTPS Launch Command (replaces npm run dev)";
-	const cmdHint = doc.createElement("span");
-	cmdHint.className = "lh-https-hint";
-	cmdHint.textContent = "Use this command instead of npm run dev (save it once in a script or shortcut). Whenever you save a new port, bind address, or host above, just stop and restart it — your saved settings load automatically.";
+	cmdSection.className = "lh-https-launch-card";
+	const cmdTitle = doc.createElement("div");
+	cmdTitle.className = "lh-https-consent-title";
+	cmdTitle.textContent = "How to run LearnHarness over HTTPS (replaces npm run dev)";
+	const cmdSteps = doc.createElement("ol");
+	cmdSteps.className = "lh-https-steps-list";
+	for (const stepText of [
+		"Check the confirmation box above and click Generate below to create your local certificate.",
+		"Stop npm run dev (Ctrl+C). Restarting npm run dev will always stay on http://localhost:3000.",
+		"Start LearnHarness with this command instead (put it in your startup script, e.g. lh.sh, so every launch uses your saved settings below):",
+	]) {
+		const li = doc.createElement("li");
+		li.textContent = stepText;
+		cmdSteps.append(li);
+	}
 	const cmdRow = doc.createElement("div");
 	cmdRow.className = "lh-https-cmd-row";
 	const cmdCode = doc.createElement("code");
 	cmdCode.className = "lh-https-code";
 	const copySlot = doc.createElement("span");
 	cmdRow.append(cmdCode, copySlot);
+	const cmdFoot = doc.createElement("span");
+	cmdFoot.className = "lh-https-hint";
+	cmdFoot.textContent = "Whenever you change Port, Bind address, or Extra hosts below and click Save, just stop and restart that same launcher — no need to edit the command again.";
 	const restartBanner = doc.createElement("p");
 	restartBanner.className = "lh-https-restart-note";
 	restartBanner.textContent = "Settings saved — stop and restart your LAN HTTPS launcher to apply the changes.";
 	restartBanner.hidden = true;
-	cmdSection.append(cmdTitle, cmdHint, cmdRow, restartBanner);
+	cmdSection.append(cmdTitle, cmdSteps, cmdRow, cmdFoot, restartBanner);
 
 	// ─── Error ───
 	const errorEl = doc.createElement("p");
@@ -218,7 +229,7 @@ export function mountLanHttpsSettings(
 	errorEl.setAttribute("role", "alert");
 	errorEl.hidden = true;
 
-	root.append(banner, consentCard, certRow, sanBox, urlsSection, portRow, bindRow, hostsSection, buildRow, cmdSection, errorEl);
+	root.append(banner, consentCard, cmdSection, certRow, sanBox, urlsSection, portRow, bindRow, hostsSection, buildRow, errorEl);
 
 	async function runAction(fn: () => Promise<LanHttpsStatus>, markRestart = false) {
 		if (busy || disposed || signal.aborted) return;

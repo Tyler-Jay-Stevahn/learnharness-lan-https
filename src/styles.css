@@ -125,8 +125,30 @@
 	gap: 6px;
 }
 
-.lh-https-section.is-locked {
-	opacity: 0.6;
+.lh-https-section.is-locked,
+.lh-https-launch-card.is-locked {
+	opacity: 0.65;
+}
+
+.lh-https-launch-card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+	border-radius: 8px;
+	border: 1px solid color-mix(in srgb, var(--primary, #3b82f6) 45%, var(--border, #555));
+	background: color-mix(in srgb, var(--muted, #333) 40%, transparent);
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.lh-https-steps-list {
+	margin: 0;
+	padding-left: 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	color: var(--muted-foreground, #888);
 }
 
 .lh-https-section-title {
