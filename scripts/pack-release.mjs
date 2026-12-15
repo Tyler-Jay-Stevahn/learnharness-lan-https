@@ -12,11 +12,11 @@ const manifest = JSON.parse(fs.readFileSync(path.join(distDir, "manifest.json"),
 const pluginId = manifest.id;
 const version = manifest.version;
 
-function collectFiles(dir, prefix = "") {
+function collectFiles(dir, prefix = `${pluginId}/dist`) {
 	const out = [];
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
 		if (entry.name.toLowerCase() === "data") {
-			throw new Error(`Refusing to package data directory: ${prefix}${entry.name}`);
+			throw new Error(`Refusing to package data directory: ${prefix}/${entry.name}`);
 		}
 		const full = path.join(dir, entry.name);
 		const rel = prefix ? `${prefix}/${entry.name}` : entry.name;

@@ -1,6 +1,6 @@
-# LAN HTTPS for LearnHarness (Beta — v0.3.2)
+# LAN HTTPS for LearnHarness (Beta — v0.3.3)
 
-> **Status: Beta (`v0.3.2`)** — Functional and tested locally, with further testing planned before a `1.0.0` release.
+> **Status: Beta (`v0.3.3`)** — Functional and tested locally, with further testing planned before a `1.0.0` release.
 
 Self-contained local CA, auto-SAN TLS certificate manager, and native HTTPS launcher for [LearnHarness](https://learnharness.ai). Keeps your LearnHarness checkout **100% vanilla** (zero core file edits) while enabling browser secure-context features such as microphone dictation (`getUserMedia`) from other computers on your local network without Tailscale or external proxies.
 
@@ -12,19 +12,14 @@ Please understand what you are turning on before using this plugin:
 2. **What trusting `ca-cert.pem` does:** Installing `ca-cert.pem` tells your browser or operating system to trust HTTPS certificates signed by this host computer. Your private signing key (`ca-key.pem`) stays on your host machine inside `data/tls/` and should **never** be shared with anyone. You can remove the CA from your browser or OS trust store anytime.
 3. **Why HTTPS is needed:** Browsers disable microphone access (`getUserMedia`) on non-localhost `http://` addresses, so HTTPS is simply what lets dictation work from a second computer on your home network.
 
-## Why a Plugin + Bundled Launcher?
-
-- Browsers require **HTTPS** (or `localhost`) for `navigator.mediaDevices.getUserMedia` and `AudioWorklet` when connecting from another device on your LAN.
-- LearnHarness's built-in same-origin API check (`src/server/desktop-access.ts`) requires Next.js itself to serve HTTPS natively rather than sitting behind an insecure HTTP reverse proxy.
-- This plugin manages your local CA and leaf certificates inside the plugin's own `data/tls/` directory and bundles a standalone launcher (`dist/launch.cjs`) that starts vanilla LearnHarness with Next.js native `--experimental-https`.
-
 ## Features
 
 - **Local CA + auto-SAN leaf certificates:** Generates a reusable local CA (`ca-cert.pem`) and automatically includes `localhost`, `127.0.0.1`, `::1`, your local hostname, all active LAN IPv4 addresses, and any extra hostnames/IPs you configure. If your LAN IP changes, the leaf cert automatically regenerates under the same CA.
 - **In-app Settings (`Settings → LAN HTTPS`):**
+  - Plain-English informed-consent summary and one-time confirmation gate before generating certificates or copying the launch command.
   - Live HTTPS / secure-context status badge and clickable LAN HTTPS URLs.
-  - Certificate inspection (SAN entries, expiration date) and one-click **Generate / Regenerate certificate**.
-  - One-click **Download `ca-cert.pem`** directly from any browser on your LAN (private keys never leave the host).
+  - Certificate inspection (SAN entries, expiration date) and one-click **Generate / Regenerate**.
+  - One-click **Download CA cert** (`learnharness-local-ca.pem`) directly from any browser on your LAN (private keys never leave the host).
   - Configurable **Port** (default `6543`), **Bind address** (defaults to your primary LAN IP so Next.js 16 automatically allows `/_next/hmr` with zero edits to `next.config.ts`, or `0.0.0.0` for all interfaces), and **Extra hostnames / IPs** (automatically passed to both certificate SANs and `LH_ALLOWED_HOSTS`).
   - Ready-to-copy HTTPS launch command for your exact LearnHarness path.
 - **Insecure-LAN top-bar hint:** When opened over plain `http://` on a non-localhost LAN address, shows a subtle top-bar button linking straight to LAN HTTPS settings.
@@ -32,37 +27,93 @@ Please understand what you are turning on before using this plugin:
 ## Requirements & Tested Baseline
 
 - LearnHarness **0.8.0** or newer.
-- Built and tested against [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.8.0** (`v0.8.0-81-gb7e133f7`, commit [`b7e133f7`](https://github.com/amosblomqvist/learnharness/commit/b7e133f7cd89beec2000abd5f5a6d512750fee02)) and verified on **v0.9.0** (`v0.9.0-2-gd09a11ef`, commit [`d09a11ef`](https://github.com/amosblomqvist/learnharness/commit/d09a11ef)).
-- `openssl` available on `PATH` (standard on Linux and macOS; included with Git for Windows).
+- Built and verified against [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-2-gd09a11ef`, commit [`d09a11ef`](https://github.com/amosblomqvist/learnharness/commit/d09a11ef)).
+- `openssl` available on `PATH` (preinstalled on Linux and macOS; included with Git for Windows).
+- For Option 1 (Prebuilt ZIP): `curl` and `unzip` (Linux/macOS) or PowerShell (Windows).
+- For Option 2 (Build from source): `git`, Node.js 22+, and `npm`.
 
-## Installation & Usage
+## Installation
 
-1. Download `lan-https-0.3.2.zip` from Releases and extract it into `<plugins-directory>/lan-https/dist/` so `<plugins-directory>/lan-https/dist/manifest.json` exists.
-2. In LearnHarness, open **Settings → Community plugins**, click **Refresh**, and enable **LAN HTTPS**.
-3. Open **Settings → LAN HTTPS**, read the plain-English security note, check the confirmation box, generate your local CA/server certificate, and copy the launch command:
+Find your LearnHarness **Plugins directory** in LearnHarness under **Settings → Community plugins** (for a standard git clone in your home folder, it is `$HOME/learnharness/data/plugins`).
 
-```bash
-node "<plugins-directory>/lan-https/dist/launch.cjs" --app "<learnharness-directory>" -p 6543
-```
+### Option 1: Install from a Prebuilt Release ZIP (Recommended — no build tools needed)
 
-4. On another computer on your LAN, open `https://<host-lan-ip>:6543` and either accept the browser warning once or download and trust `ca-cert.pem` from **Settings → LAN HTTPS**.
+#### Linux / macOS
 
-### Build from source
+Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a different location, then copy and paste the entire block:
 
 ```bash
-npm install
-npm run build
-npm run install:local -- "<path-to-learnharness-plugins-directory>"
+PLUGINS_DIR="$HOME/learnharness/data/plugins"
+mkdir -p "$PLUGINS_DIR"
+curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.3/lan-https-0.3.3.zip" -o /tmp/lan-https.zip
+rm -rf "$PLUGINS_DIR/lan-https/dist"
+unzip -qo /tmp/lan-https.zip -d "$PLUGINS_DIR"
+rm -f /tmp/lan-https.zip
 ```
 
-To pack a verified release ZIP:
+#### Windows (PowerShell)
+
+```powershell
+$PluginsDir = "$HOME\learnharness\data\plugins"
+New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
+$ZipPath = Join-Path $env:TEMP "lan-https.zip"
+Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.3/lan-https-0.3.3.zip" -OutFile $ZipPath
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $PluginsDir "lan-https\dist")
+Expand-Archive -Path $ZipPath -DestinationPath $PluginsDir -Force
+Remove-Item -Force $ZipPath
+```
+
+### Option 2: Build and Install from Source
+
+#### Linux / macOS
+
+Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a different location, then copy and paste the entire block:
 
 ```bash
-npm run pack
+PLUGINS_DIR="$HOME/learnharness/data/plugins"
+mkdir -p "$PLUGINS_DIR"
+rm -rf /tmp/learnharness-lan-https
+git clone --branch v0.3.3 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
+cd /tmp/learnharness-lan-https
+npm ci
+npm run install:local -- "$PLUGINS_DIR"
+cd "$HOME"
+rm -rf /tmp/learnharness-lan-https
 ```
+
+#### Windows (PowerShell)
+
+```powershell
+$PluginsDir = "$HOME\learnharness\data\plugins"
+New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
+$BuildDir = Join-Path $env:TEMP "learnharness-lan-https"
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $BuildDir
+git clone --branch v0.3.3 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
+Push-Location $BuildDir
+npm ci
+npm run install:local -- "$PluginsDir"
+Pop-Location
+Remove-Item -Recurse -Force $BuildDir
+```
+
+### Enable and Launch Over HTTPS
+
+1. In LearnHarness, open **Settings → Community plugins**, enable **Community plugins** if it is off, click **Refresh**, and toggle **LAN HTTPS** on. *(If you are updating an already-loaded version, restart LearnHarness first.)*
+2. Open **Settings → LAN HTTPS**, read the plain-English security note, check the confirmation box, and click **Generate**.
+3. Copy the launch command shown in **Settings → LAN HTTPS** (or run the default command below) after stopping any running LearnHarness dev server:
+
+```bash
+node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs" --app "$HOME/learnharness" -p 6543
+```
+
+4. Open the `https://<your-lan-ip>:6543` address printed in your terminal on this computer or another device on your home network. On the first visit, either accept the browser warning once or download and trust `learnharness-local-ca.pem` from **Settings → LAN HTTPS**.
+
+### Updating Safely
+
+Re-running either Option 1 or Option 2 replaces **only** `<plugins-directory>/lan-https/dist/` and preserves `<plugins-directory>/lan-https/data/` (your settings and local CA certificates). Restart LearnHarness to load updated code.
 
 ## Credits & License
 
 - **Created by:** Designed and implemented 100% by **Antigravity** (Google DeepMind).
 - **Plugin license:** **MIT License** (see `LICENSE`).
-- **Built for:** [LearnHarness](https://github.com/amosblomqvist/learnharness) (`v0.8.0`, commit `b7e133f7`).
+- **Built for:** [LearnHarness](https://github.com/amosblomqvist/learnharness) (`v0.8.0` / `v0.9.0`, verified on commit `d09a11ef`).

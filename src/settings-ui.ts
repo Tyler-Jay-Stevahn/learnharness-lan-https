@@ -19,6 +19,7 @@ export function mountLanHttpsSettings(
 	let busy = false;
 	let errorText: string | null = null;
 	let copyLabel = "Copy";
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const root = document.createElement("div");
 	root.className = "lh-https-settings";
@@ -410,7 +411,8 @@ export function mountLanHttpsSettings(
 			}
 			copyLabel = "Copied";
 			render();
-			setTimeout(() => {
+			clearTimeout(copyTimer);
+			copyTimer = setTimeout(() => {
 				if (signal.aborted) return;
 				copyLabel = "Copy";
 				render();
@@ -438,6 +440,7 @@ export function mountLanHttpsSettings(
 	});
 
 	return () => {
+		clearTimeout(copyTimer);
 		unsub();
 		root.remove();
 	};
