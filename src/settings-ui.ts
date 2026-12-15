@@ -3,6 +3,7 @@ import type {
 	PluginBadgeProps,
 	PluginButtonProps,
 	PluginCheckboxProps,
+	PluginDisclosureProps,
 	PluginFocusableWidgetHandle,
 	PluginInputProps,
 	PluginSelectOption,
@@ -40,7 +41,17 @@ export function mountLanHttpsSettings(
 	let portDirty = false;
 	let hostsDraft = "";
 	let hostsDirty = false;
+	let trustGuideOpen = false;
+	let advancedOpen = false;
 	let disposed = false;
+
+	// Live handles inside the collapsible Advanced options disclosure (present only while expanded).
+	let bindSelectHandle: PluginFocusableWidgetHandle<PluginSelectProps> | null = null;
+	let bindHintEl: HTMLSpanElement | null = null;
+	let hostsInputHandle: PluginFocusableWidgetHandle<PluginInputProps> | null = null;
+	let hostsSaveHandle: PluginWidgetHandle<PluginButtonProps> | null = null;
+	let buildToggleHandle: PluginFocusableWidgetHandle<PluginToggleProps> | null = null;
+	let sanBoxEl: HTMLDivElement | null = null;
 
 	const root = doc.createElement("div");
 	root.className = "lh-https-settings";
@@ -61,7 +72,7 @@ export function mountLanHttpsSettings(
 	} else if (isSecure) {
 		banner.dataset.state = "local";
 		badgeProps = { text: "Localhost" };
-		bannerText.textContent = "To use microphone dictation from another computer on your LAN, launch LearnHarness over HTTPS using the command below.";
+		bannerText.textContent = "To use microphone dictation from another computer on your home network, start LearnHarness over HTTPS using the command below.";
 	} else {
 		banner.dataset.state = "insecure";
 		badgeProps = { text: "Plain HTTP", color: "#f59e0b" };
@@ -95,6 +106,38 @@ export function mountLanHttpsSettings(
 	consentRow.append(consentBoxSlot, consentCheckText);
 	consentCard.append(consentTitle, consentList, consentRow);
 
+	// ─── Step-by-step launch box (placed near top so users cannot miss it) ───
+	const cmdSection = doc.createElement("div");
+	cmdSection.className = "lh-https-launch-card";
+	const cmdTitle = doc.createElement("div");
+	cmdTitle.className = "lh-https-consent-title";
+	cmdTitle.textContent = "How to run LearnHarness over HTTPS (replaces npm run dev)";
+	const cmdSteps = doc.createElement("ol");
+	cmdSteps.className = "lh-https-steps-list";
+	for (const stepText of [
+		"Check the confirmation box above and click Generate below to create your local certificate.",
+		"Stop npm run dev (Ctrl+C). Restarting npm run dev will always stay on http://localhost:3000.",
+		"Start LearnHarness with this command instead (put it in your startup script, e.g. learningharness.sh, so every launch uses your saved settings below):",
+	]) {
+		const li = doc.createElement("li");
+		li.textContent = stepText;
+		cmdSteps.append(li);
+	}
+	const cmdRow = doc.createElement("div");
+	cmdRow.className = "lh-https-cmd-row";
+	const cmdCode = doc.createElement("code");
+	cmdCode.className = "lh-https-code";
+	const copySlot = doc.createElement("span");
+	cmdRow.append(cmdCode, copySlot);
+	const cmdFoot = doc.createElement("span");
+	cmdFoot.className = "lh-https-hint";
+	cmdFoot.textContent = "Whenever you save a new port or advanced option below, just stop and restart that same launcher — no need to edit the command again.";
+	const restartBanner = doc.createElement("p");
+	restartBanner.className = "lh-https-restart-note";
+	restartBanner.textContent = "Settings saved — stop and restart your LAN HTTPS launcher to apply the changes.";
+	restartBanner.hidden = true;
+	cmdSection.append(cmdTitle, cmdSteps, cmdRow, cmdFoot, restartBanner);
+
 	// ─── Certificate row ───
 	const certRow = doc.createElement("div");
 	certRow.className = "lh-https-row";
@@ -113,9 +156,9 @@ export function mountLanHttpsSettings(
 	certActions.append(certGenSlot, caDownloadSlot);
 	certRow.append(certLabelWrap, certActions);
 
-	// ─── SAN list ───
-	const sanBox = doc.createElement("div");
-	sanBox.className = "lh-https-san";
+	// ─── Optional certificate trust guide disclosure slot ───
+	const trustGuideSlot = doc.createElement("div");
+	trustGuideSlot.className = "lh-https-disclosure-slot";
 
 	// ─── LAN URLs ───
 	const urlsSection = doc.createElement("div");
@@ -136,7 +179,7 @@ export function mountLanHttpsSettings(
 	portTitle.textContent = "HTTPS port";
 	const portHint = doc.createElement("span");
 	portHint.className = "lh-https-hint";
-	portHint.textContent = "Default port used by the bundled launcher";
+	portHint.textContent = "Port number LearnHarness listens on over HTTPS (default 6543)";
 	portLabelWrap.append(portTitle, portHint);
 	const portControlWrap = doc.createElement("div");
 	portControlWrap.className = "lh-https-inline-control";
@@ -146,82 +189,9 @@ export function mountLanHttpsSettings(
 	portControlWrap.append(portInputSlot, portSaveSlot);
 	portRow.append(portLabelWrap, portControlWrap);
 
-	// ─── Bind address row ───
-	const bindRow = doc.createElement("div");
-	bindRow.className = "lh-https-row";
-	const bindLabelWrap = doc.createElement("div");
-	bindLabelWrap.className = "lh-https-label";
-	const bindTitle = doc.createElement("span");
-	bindTitle.textContent = "Bind address";
-	const bindHint = doc.createElement("span");
-	bindHint.className = "lh-https-hint";
-	bindLabelWrap.append(bindTitle, bindHint);
-	const bindSlot = doc.createElement("span");
-	bindSlot.className = "lh-https-select-slot";
-	bindRow.append(bindLabelWrap, bindSlot);
-
-	// ─── Extra hosts row ───
-	const hostsSection = doc.createElement("div");
-	hostsSection.className = "lh-https-section";
-	const hostsLabel = doc.createElement("span");
-	hostsLabel.className = "lh-https-section-title";
-	hostsLabel.textContent = "Extra hostnames or IPs (optional)";
-	const hostsHint = doc.createElement("span");
-	hostsHint.className = "lh-https-hint";
-	hostsHint.textContent = "Comma-separated names or IPs added to both certificate SANs and LH_ALLOWED_HOSTS";
-	const hostsRow = doc.createElement("div");
-	hostsRow.className = "lh-https-input-row";
-	const hostsInputSlot = doc.createElement("span");
-	hostsInputSlot.className = "lh-https-grow";
-	const hostsSaveSlot = doc.createElement("span");
-	hostsRow.append(hostsInputSlot, hostsSaveSlot);
-	hostsSection.append(hostsLabel, hostsHint, hostsRow);
-
-	// ─── Build core plugins toggle ───
-	const buildRow = doc.createElement("div");
-	buildRow.className = "lh-https-row";
-	const buildLabelWrap = doc.createElement("div");
-	buildLabelWrap.className = "lh-https-label";
-	const buildTitle = doc.createElement("span");
-	buildTitle.textContent = "Build core plugins on launch";
-	const buildHint = doc.createElement("span");
-	buildHint.className = "lh-https-hint";
-	buildHint.textContent = "Runs plugins:build-core and plugins:build-authoring before starting Next.js";
-	buildLabelWrap.append(buildTitle, buildHint);
-	const buildSlot = doc.createElement("span");
-	buildRow.append(buildLabelWrap, buildSlot);
-
-	// ─── Step-by-step launch box (placed near top so users cannot miss it) ───
-	const cmdSection = doc.createElement("div");
-	cmdSection.className = "lh-https-launch-card";
-	const cmdTitle = doc.createElement("div");
-	cmdTitle.className = "lh-https-consent-title";
-	cmdTitle.textContent = "How to run LearnHarness over HTTPS (replaces npm run dev)";
-	const cmdSteps = doc.createElement("ol");
-	cmdSteps.className = "lh-https-steps-list";
-	for (const stepText of [
-		"Check the confirmation box above and click Generate below to create your local certificate.",
-		"Stop npm run dev (Ctrl+C). Restarting npm run dev will always stay on http://localhost:3000.",
-		"Start LearnHarness with this command instead (put it in your startup script, e.g. lh.sh, so every launch uses your saved settings below):",
-	]) {
-		const li = doc.createElement("li");
-		li.textContent = stepText;
-		cmdSteps.append(li);
-	}
-	const cmdRow = doc.createElement("div");
-	cmdRow.className = "lh-https-cmd-row";
-	const cmdCode = doc.createElement("code");
-	cmdCode.className = "lh-https-code";
-	const copySlot = doc.createElement("span");
-	cmdRow.append(cmdCode, copySlot);
-	const cmdFoot = doc.createElement("span");
-	cmdFoot.className = "lh-https-hint";
-	cmdFoot.textContent = "Whenever you change Port, Bind address, or Extra hosts below and click Save, just stop and restart that same launcher — no need to edit the command again.";
-	const restartBanner = doc.createElement("p");
-	restartBanner.className = "lh-https-restart-note";
-	restartBanner.textContent = "Settings saved — stop and restart your LAN HTTPS launcher to apply the changes.";
-	restartBanner.hidden = true;
-	cmdSection.append(cmdTitle, cmdSteps, cmdRow, cmdFoot, restartBanner);
+	// ─── Advanced options disclosure slot ───
+	const advancedSlot = doc.createElement("div");
+	advancedSlot.className = "lh-https-advanced-slot";
 
 	// ─── Error ───
 	const errorEl = doc.createElement("p");
@@ -229,7 +199,7 @@ export function mountLanHttpsSettings(
 	errorEl.setAttribute("role", "alert");
 	errorEl.hidden = true;
 
-	root.append(banner, consentCard, cmdSection, certRow, sanBox, urlsSection, portRow, bindRow, hostsSection, buildRow, errorEl);
+	root.append(banner, consentCard, cmdSection, certRow, trustGuideSlot, urlsSection, portRow, advancedSlot, errorEl);
 
 	async function runAction(fn: () => Promise<LanHttpsStatus>, markRestart = false) {
 		if (busy || disposed || signal.aborted) return;
@@ -247,7 +217,7 @@ export function mountLanHttpsSettings(
 		}
 	}
 
-	// Mount all native controlled ctx.ui widgets
+	// Mount always-visible native controlled ctx.ui widgets
 	const consentHandle: PluginFocusableWidgetHandle<PluginCheckboxProps> = ui.mountCheckbox(
 		consentBoxSlot,
 		{
@@ -345,62 +315,6 @@ export function mountLanHttpsSettings(
 		{ signal },
 	);
 
-	const bindSelectHandle: PluginFocusableWidgetHandle<PluginSelectProps> = ui.mountSelect(
-		bindSlot,
-		{
-			label: "HTTPS bind address",
-			value: "auto",
-			options: [{ value: "auto", label: "Auto — primary LAN IP" }],
-			disabled: true,
-			onChange: (value) => runAction(() => deps.saveSettings({ bindAddress: value }), true),
-		},
-		{ signal },
-	);
-
-	const hostsInputHandle: PluginFocusableWidgetHandle<PluginInputProps> = ui.mountInput(
-		hostsInputSlot,
-		{
-			label: "Extra hostnames or IP addresses",
-			type: "text",
-			value: "",
-			placeholder: "e.g. mybox.local, 192.168.1.50",
-			disabled: true,
-			onChange: (value) => {
-				hostsDraft = value;
-				hostsDirty = status ? value.trim() !== status.settings.extraHosts.join(", ") : true;
-				render();
-			},
-		},
-		{ signal },
-	);
-
-	const hostsSaveHandle: PluginWidgetHandle<PluginButtonProps> = ui.mountButton(
-		hostsSaveSlot,
-		{
-			label: "Save",
-			variant: "outline",
-			size: "sm",
-			disabled: true,
-			onClick: () => {
-				const parsed = parseExtraHosts(hostsDraft);
-				hostsDirty = false;
-				return runAction(() => deps.saveSettings({ extraHosts: parsed }), true);
-			},
-		},
-		{ signal },
-	);
-
-	const buildToggleHandle: PluginFocusableWidgetHandle<PluginToggleProps> = ui.mountToggle(
-		buildSlot,
-		{
-			label: "Build core plugins on launch",
-			checked: true,
-			disabled: true,
-			onChange: (checked) => runAction(() => deps.saveSettings({ buildCorePlugins: checked }), true),
-		},
-		{ signal },
-	);
-
 	const copyBtnHandle: PluginWidgetHandle<PluginButtonProps> = ui.mountButton(
 		copySlot,
 		{
@@ -440,6 +354,248 @@ export function mountLanHttpsSettings(
 		{ signal },
 	);
 
+	const trustGuideHandle: PluginFocusableWidgetHandle<PluginDisclosureProps> = ui.mountDisclosure(
+		trustGuideSlot,
+		{
+			label: "How to trust the certificate on another computer (optional)",
+			expanded: trustGuideOpen,
+			onChange: (next) => {
+				trustGuideOpen = next;
+				trustGuideHandle.update({ expanded: trustGuideOpen });
+			},
+			content(body) {
+				const wrap = doc.createElement("div");
+				wrap.className = "lh-https-trust-guide";
+
+				const quick = doc.createElement("p");
+				quick.className = "lh-https-trust-intro";
+				quick.textContent = "Quick way (nothing to install): Open the HTTPS address in your browser and click Advanced → Proceed past the warning once. Everything, including microphone dictation, works right away.";
+
+				const perm = doc.createElement("p");
+				perm.className = "lh-https-trust-intro";
+				perm.textContent = "Permanent way (removes the warning on a trusted device): Click Download CA cert above to save learnharness-local-ca.pem, then import it once:";
+
+				const list = doc.createElement("ul");
+				list.className = "lh-https-consent-list";
+				for (const text of [
+					"Chrome / Brave / Edge (Linux): Open chrome://settings/certificates (or brave://settings/certificates) → Authorities → Import → choose learnharness-local-ca.pem → check \"Trust this certificate for identifying websites\" → restart browser.",
+					"Firefox (Windows, macOS, Linux): Open about:preferences#privacy → Certificates → View Certificates → Authorities → Import → choose learnharness-local-ca.pem → check \"Trust this CA to identify websites\".",
+					"macOS (Safari / system-wide): Double-click learnharness-local-ca.pem to open Keychain Access → double-click LearnHarness Local CA → expand Trust → set \"When using this certificate\" to Always Trust.",
+					"Windows (system-wide): Rename learnharness-local-ca.pem to learnharness-local-ca.crt → double-click → Install Certificate → Current User → Place all certificates in the following store → Trusted Root Certification Authorities → Finish.",
+				]) {
+					const li = doc.createElement("li");
+					li.textContent = text;
+					list.append(li);
+				}
+
+				const note = doc.createElement("p");
+				note.className = "lh-https-hint";
+				note.textContent = "Because your server certificate is signed by this CA, you only have to trust it once even if your home network IP changes later. You can remove \"LearnHarness Local CA\" from your browser or OS anytime.";
+
+				wrap.append(quick, perm, list, note);
+				body.appendChild(wrap);
+				return () => wrap.remove();
+			},
+		},
+		{ signal },
+	);
+
+	function mountAdvancedContent(body: HTMLElement, childSignal: AbortSignal): () => void {
+		const wrap = doc.createElement("div");
+		wrap.className = "lh-https-advanced-body";
+
+		// 1. Network address to listen on (Bind address)
+		const bindRow = doc.createElement("div");
+		bindRow.className = "lh-https-row";
+		const bindLabelWrap = doc.createElement("div");
+		bindLabelWrap.className = "lh-https-label";
+		const bindTitle = doc.createElement("span");
+		bindTitle.textContent = "Network address to listen on";
+		const bindHint = doc.createElement("span");
+		bindHint.className = "lh-https-hint";
+		bindLabelWrap.append(bindTitle, bindHint);
+		const bindSlot = doc.createElement("span");
+		bindSlot.className = "lh-https-select-slot";
+		bindRow.append(bindLabelWrap, bindSlot);
+
+		// 2. Extra custom names or IPs
+		const hostsSection = doc.createElement("div");
+		hostsSection.className = "lh-https-section";
+		const hostsLabel = doc.createElement("span");
+		hostsLabel.className = "lh-https-section-title";
+		hostsLabel.textContent = "Extra custom names or IPs (optional)";
+		const hostsHint = doc.createElement("span");
+		hostsHint.className = "lh-https-hint";
+		hostsHint.textContent = "Leave blank unless you connect using a custom local domain name (like study.home) or an extra IP that wasn't detected automatically.";
+		const hostsRow = doc.createElement("div");
+		hostsRow.className = "lh-https-input-row";
+		const hostsInputSlot = doc.createElement("span");
+		hostsInputSlot.className = "lh-https-grow";
+		const hostsSaveSlot = doc.createElement("span");
+		hostsRow.append(hostsInputSlot, hostsSaveSlot);
+		hostsSection.append(hostsLabel, hostsHint, hostsRow);
+
+		// 3. Rebuild built-in plugins on startup
+		const buildRow = doc.createElement("div");
+		buildRow.className = "lh-https-row";
+		const buildLabelWrap = doc.createElement("div");
+		buildLabelWrap.className = "lh-https-label";
+		const buildTitle = doc.createElement("span");
+		buildTitle.textContent = "Rebuild built-in plugins on startup";
+		const buildHint = doc.createElement("span");
+		buildHint.className = "lh-https-hint";
+		buildHint.textContent = "Keeps LearnHarness's built-in plugins up to date after you pull updates (same as npm run dev). Turn off for slightly faster restarts.";
+		buildLabelWrap.append(buildTitle, buildHint);
+		const buildSlot = doc.createElement("span");
+		buildRow.append(buildLabelWrap, buildSlot);
+
+		// 4. Detected certificate addresses (SANs)
+		const sanBox = doc.createElement("div");
+		sanBox.className = "lh-https-san";
+
+		wrap.append(bindRow, hostsSection, buildRow, sanBox);
+		body.appendChild(wrap);
+
+		const selectH = ui.mountSelect(
+			bindSlot,
+			{
+				label: "Network address to listen on",
+				value: status?.settings.bindAddress ?? "auto",
+				options: [{ value: "auto", label: "Auto — primary LAN IP" }],
+				disabled: busy || !status,
+				onChange: (value) => runAction(() => deps.saveSettings({ bindAddress: value }), true),
+			},
+			{ signal: childSignal },
+		);
+
+		const hostsInH = ui.mountInput(
+			hostsInputSlot,
+			{
+				label: "Extra custom names or IP addresses",
+				type: "text",
+				value: hostsDirty ? hostsDraft : (status?.settings.extraHosts.join(", ") ?? ""),
+				placeholder: "e.g. study.home, 192.168.1.50",
+				disabled: busy || !status,
+				onChange: (value) => {
+					hostsDraft = value;
+					hostsDirty = status ? value.trim() !== status.settings.extraHosts.join(", ") : true;
+					renderAdvanced();
+				},
+			},
+			{ signal: childSignal },
+		);
+
+		const hostsSaveH = ui.mountButton(
+			hostsSaveSlot,
+			{
+				label: "Save",
+				variant: "outline",
+				size: "sm",
+				disabled: busy || !hostsDirty,
+				onClick: () => {
+					const parsed = parseExtraHosts(hostsDraft);
+					hostsDirty = false;
+					return runAction(() => deps.saveSettings({ extraHosts: parsed }), true);
+				},
+			},
+			{ signal: childSignal },
+		);
+
+		const buildH = ui.mountToggle(
+			buildSlot,
+			{
+				label: "Rebuild built-in plugins on startup",
+				checked: status?.settings.buildCorePlugins ?? true,
+				disabled: busy || !status,
+				onChange: (checked) => runAction(() => deps.saveSettings({ buildCorePlugins: checked }), true),
+			},
+			{ signal: childSignal },
+		);
+
+		bindSelectHandle = selectH;
+		bindHintEl = bindHint;
+		hostsInputHandle = hostsInH;
+		hostsSaveHandle = hostsSaveH;
+		buildToggleHandle = buildH;
+		sanBoxEl = sanBox;
+
+		renderAdvanced();
+
+		return () => {
+			if (bindSelectHandle === selectH) bindSelectHandle = null;
+			if (bindHintEl === bindHint) bindHintEl = null;
+			if (hostsInputHandle === hostsInH) hostsInputHandle = null;
+			if (hostsSaveHandle === hostsSaveH) hostsSaveHandle = null;
+			if (buildToggleHandle === buildH) buildToggleHandle = null;
+			if (sanBoxEl === sanBox) sanBoxEl = null;
+			selectH.dispose();
+			hostsInH.dispose();
+			hostsSaveH.dispose();
+			buildH.dispose();
+			wrap.remove();
+		};
+	}
+
+	const advancedHandle: PluginFocusableWidgetHandle<PluginDisclosureProps> = ui.mountDisclosure(
+		advancedSlot,
+		{
+			label: "Advanced options",
+			expanded: advancedOpen,
+			onChange: (next) => {
+				advancedOpen = next;
+				advancedHandle.update({ expanded: advancedOpen });
+			},
+			content: mountAdvancedContent,
+		},
+		{ signal },
+	);
+
+	function renderAdvanced() {
+		if (signal.aborted || disposed) return;
+		if (!status) {
+			bindSelectHandle?.update({ disabled: true });
+			hostsInputHandle?.update({ disabled: true });
+			hostsSaveHandle?.update({ disabled: true });
+			buildToggleHandle?.update({ disabled: true });
+			return;
+		}
+		const { cert, settings } = status;
+		if (bindSelectHandle && bindHintEl) {
+			const primaryIp = status.lanIps[0];
+			const bindOptions: PluginSelectOption[] = [
+				{
+					value: "auto",
+					label: primaryIp ? `Auto — ${primaryIp} (Recommended)` : "Auto — main network IP",
+				},
+			];
+			for (const ip of status.lanIps) {
+				bindOptions.push({ value: ip, label: ip });
+			}
+			bindOptions.push({ value: "0.0.0.0", label: "All network adapters (0.0.0.0)" });
+			if (!bindOptions.some((o) => o.value === settings.bindAddress)) {
+				bindOptions.push({ value: settings.bindAddress, label: settings.bindAddress });
+			}
+			bindSelectHandle.update({ value: settings.bindAddress, options: bindOptions, disabled: busy });
+			bindHintEl.textContent = status.resolvedBindHost === "0.0.0.0"
+				? "Listens on localhost and every network adapter, though Next.js dev mode may warn about cross-origin dev requests on LAN IPs."
+				: `Most people leave this on Auto (${status.resolvedBindHost}). Only change it if your computer has multiple network adapters (like Wi-Fi, Ethernet, or a VPN) and Auto picked the wrong one.`;
+		}
+		if (hostsInputHandle && hostsSaveHandle) {
+			if (!hostsDirty) hostsDraft = settings.extraHosts.join(", ");
+			hostsInputHandle.update({ value: hostsDraft, disabled: busy });
+			hostsSaveHandle.update({ disabled: busy || !hostsDirty });
+		}
+		if (buildToggleHandle) {
+			buildToggleHandle.update({ checked: settings.buildCorePlugins, disabled: busy });
+		}
+		if (sanBoxEl) {
+			const sanEntries = cert.sanList.length > 0 ? cert.sanList : cert.expectedSanList;
+			sanBoxEl.textContent = sanEntries.length > 0
+				? `Addresses included in your certificate: ${sanEntries.join(", ")}`
+				: "No certificate addresses detected yet.";
+		}
+	}
+
 	function render() {
 		if (signal.aborted || disposed) return;
 		if (!status) {
@@ -449,11 +605,8 @@ export function mountLanHttpsSettings(
 			consentHandle.update({ disabled: true });
 			portInputHandle.update({ disabled: true });
 			portSaveHandle.update({ disabled: true });
-			bindSelectHandle.update({ disabled: true });
-			hostsInputHandle.update({ disabled: true });
-			hostsSaveHandle.update({ disabled: true });
-			buildToggleHandle.update({ disabled: true });
 			copyBtnHandle.update({ disabled: true, label: copyLabel });
+			renderAdvanced();
 			return;
 		}
 
@@ -468,7 +621,7 @@ export function mountLanHttpsSettings(
 			certHint.textContent = consented ? "Not generated yet" : "Check the confirmation box above to unlock certificate generation";
 			genLabel = "Generate";
 		} else if (cert.stale) {
-			certHint.textContent = "Network IPs or hosts changed — click Regenerate to update certificate";
+			certHint.textContent = "Network IP or custom hosts changed — click Regenerate to update your certificate";
 			genLabel = "Regenerate";
 		} else {
 			certHint.textContent = cert.expiresAt ? `Ready · expires ${cert.expiresAt}` : "Ready";
@@ -476,11 +629,6 @@ export function mountLanHttpsSettings(
 		}
 		certGenHandle.update({ label: genLabel, disabled: busy || !opensslAvailable || !consented });
 		caDownloadHandle.update({ disabled: busy || !cert.caExists || !consented });
-
-		const sanEntries = cert.sanList.length > 0 ? cert.sanList : cert.expectedSanList;
-		sanBox.textContent = sanEntries.length > 0
-			? `SANs: ${sanEntries.join(", ")}`
-			: "No SAN entries detected.";
 
 		urlsList.innerHTML = "";
 		for (const url of [...status.localUrls, ...status.lanUrls]) {
@@ -497,37 +645,14 @@ export function mountLanHttpsSettings(
 		portInputHandle.update({ value: portDraft, disabled: busy });
 		portSaveHandle.update({ disabled: busy || !portDirty });
 
-		const primaryIp = status.lanIps[0];
-		const bindOptions: PluginSelectOption[] = [
-			{
-				value: "auto",
-				label: primaryIp ? `Auto — ${primaryIp} (Recommended)` : "Auto — primary LAN IP",
-			},
-		];
-		for (const ip of status.lanIps) {
-			bindOptions.push({ value: ip, label: ip });
-		}
-		bindOptions.push({ value: "0.0.0.0", label: "All interfaces (0.0.0.0)" });
-		if (!bindOptions.some((o) => o.value === settings.bindAddress)) {
-			bindOptions.push({ value: settings.bindAddress, label: settings.bindAddress });
-		}
-		bindSelectHandle.update({ value: settings.bindAddress, options: bindOptions, disabled: busy });
-		bindHint.textContent = status.resolvedBindHost === "0.0.0.0"
-			? "Answers on localhost and LAN IPs, but Next.js dev mode may block /_next/hmr on LAN IPs unless allowedDevOrigins is added to next.config.ts."
-			: `Binds -H ${status.resolvedBindHost} so Next.js automatically allows this LAN IP with zero edits to next.config.ts. Open https://${status.resolvedBindHost}:${settings.port} on both this PC and LAN devices.`;
-
-		if (!hostsDirty) hostsDraft = settings.extraHosts.join(", ");
-		hostsInputHandle.update({ value: hostsDraft, disabled: busy });
-		hostsSaveHandle.update({ disabled: busy || !hostsDirty });
-
-		buildToggleHandle.update({ checked: settings.buildCorePlugins, disabled: busy });
-
 		cmdSection.classList.toggle("is-locked", !consented);
 		cmdCode.textContent = consented
 			? status.launchCommand
 			: "Read the note above and check the confirmation box to show the HTTPS launch command.";
 		copyBtnHandle.update({ label: copyLabel, disabled: busy || !consented });
 		restartBanner.hidden = !restartNote;
+
+		renderAdvanced();
 
 		const msg = errorText ?? opensslError;
 		if (msg) {
@@ -565,11 +690,9 @@ export function mountLanHttpsSettings(
 		caDownloadHandle.dispose();
 		portInputHandle.dispose();
 		portSaveHandle.dispose();
-		bindSelectHandle.dispose();
-		hostsInputHandle.dispose();
-		hostsSaveHandle.dispose();
-		buildToggleHandle.dispose();
 		copyBtnHandle.dispose();
+		trustGuideHandle.dispose();
+		advancedHandle.dispose();
 		root.remove();
 	};
 	signal.addEventListener("abort", dispose, { once: true });

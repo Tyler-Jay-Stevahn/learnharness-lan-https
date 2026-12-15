@@ -1,6 +1,6 @@
-# LAN HTTPS for LearnHarness (Beta — v0.3.6)
+# LAN HTTPS for LearnHarness (Beta — v0.3.7)
 
-> **Status: Beta (`v0.3.6`)** — Functional and tested locally, with further testing planned before a `1.0.0` release.
+> **Status: Beta (`v0.3.7`)** — Functional and tested locally, with further testing planned before a `1.0.0` release.
 >
 > **Important — How Launching Works:** Restarting LearnHarness with `npm run dev` will always start plain HTTP on `http://localhost:3000`. After enabling this plugin once, you start LearnHarness using the plugin's bundled launcher (`node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs"`) **instead of `npm run dev`** (put it in your startup script once, and every setting you save in **Settings → LAN HTTPS** loads automatically on restart).
 
@@ -47,7 +47,7 @@ Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a differen
 ```bash
 PLUGINS_DIR="$HOME/learnharness/data/plugins"
 mkdir -p "$PLUGINS_DIR"
-curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.6/lan-https-0.3.6.zip" -o /tmp/lan-https.zip
+curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.7/lan-https-0.3.7.zip" -o /tmp/lan-https.zip
 rm -rf "$PLUGINS_DIR/lan-https/dist"
 unzip -qo /tmp/lan-https.zip -d "$PLUGINS_DIR"
 rm -f /tmp/lan-https.zip
@@ -59,7 +59,7 @@ rm -f /tmp/lan-https.zip
 $PluginsDir = "$HOME\learnharness\data\plugins"
 New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
 $ZipPath = Join-Path $env:TEMP "lan-https.zip"
-Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.6/lan-https-0.3.6.zip" -OutFile $ZipPath
+Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.7/lan-https-0.3.7.zip" -OutFile $ZipPath
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $PluginsDir "lan-https\dist")
 Expand-Archive -Path $ZipPath -DestinationPath $PluginsDir -Force
 Remove-Item -Force $ZipPath
@@ -75,7 +75,7 @@ Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a differen
 PLUGINS_DIR="$HOME/learnharness/data/plugins"
 mkdir -p "$PLUGINS_DIR"
 rm -rf /tmp/learnharness-lan-https
-git clone --branch v0.3.6 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
+git clone --branch v0.3.7 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
 cd /tmp/learnharness-lan-https
 npm ci
 npm run install:local -- "$PLUGINS_DIR"
@@ -90,7 +90,7 @@ $PluginsDir = "$HOME\learnharness\data\plugins"
 New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
 $BuildDir = Join-Path $env:TEMP "learnharness-lan-https"
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $BuildDir
-git clone --branch v0.3.6 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
+git clone --branch v0.3.7 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
 Push-Location $BuildDir
 npm ci
 npm run install:local -- "$PluginsDir"
@@ -114,15 +114,26 @@ node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs"
 node "$HOME\learnharness\data\plugins\lan-https\dist\launch.cjs"
 ```
 
-*(Optional — save it as a one-click launcher script on Linux/macOS so you can run `bash ~/lh-https.sh` every time:)*
+*(Optional — save it as a one-click launcher script on Linux/macOS so you can run `bash ~/learningharness.sh` every time:)*
 
 ```bash
-printf '#!/usr/bin/env bash\nexec node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs" "$@"\n' > "$HOME/lh-https.sh"
-chmod +x "$HOME/lh-https.sh"
+printf '#!/usr/bin/env bash\nexec node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs" "$@"\n' > "$HOME/learningharness.sh"
+chmod +x "$HOME/learningharness.sh"
 ```
 
-4. Whenever you change **Port**, **Bind address**, or **Extra hostnames / IPs** in **Settings → LAN HTTPS** and click **Save**, simply stop and restart that same launcher — your new saved settings take effect automatically.
-5. Open the `https://<your-lan-ip>:<port>` address printed in your terminal on this computer or another device on your home network. On the first visit, either accept the browser warning once or download and trust `learnharness-local-ca.pem` from **Settings → LAN HTTPS**.
+4. Whenever you change **Port** or any option under **Advanced options** in **Settings → LAN HTTPS** and click **Save**, simply stop and restart that same launcher — your new saved settings take effect automatically.
+5. Open the `https://<your-lan-ip>:<port>` address printed in your terminal on this computer or another device on your home network.
+
+### How to Trust the Certificate on Another Computer (Optional)
+
+- **Quick way (nothing to install):** Open `https://<your-lan-ip>:<port>` and click **Advanced → Proceed** past the browser warning once. Everything, including microphone dictation, works immediately.
+- **Permanent way (removes the warning forever on a trusted device):** Click **Download CA cert** in **Settings → LAN HTTPS** to save `learnharness-local-ca.pem`, then import it once:
+  - **Chrome / Brave / Edge (Linux):** Open `chrome://settings/certificates` (or `brave://settings/certificates`) → **Authorities** → **Import** → select `learnharness-local-ca.pem` → check *"Trust this certificate for identifying websites"* → restart browser.
+  - **Firefox (Windows, macOS, Linux):** Open `about:preferences#privacy` → **Certificates → View Certificates → Authorities → Import** → select `learnharness-local-ca.pem` → check *"Trust this CA to identify websites"*.
+  - **macOS (Safari / system-wide):** Double-click `learnharness-local-ca.pem` to open **Keychain Access** → double-click **LearnHarness Local CA** → expand **Trust** → set **When using this certificate** to **Always Trust**.
+  - **Windows (system-wide):** Rename `learnharness-local-ca.pem` to `learnharness-local-ca.crt` → double-click → **Install Certificate** → **Current User** → **Place all certificates in the following store** → **Trusted Root Certification Authorities** → **Finish**.
+
+Because your server certificate is signed by this CA, you only need to trust it once even if your home network IP changes later. You can remove **LearnHarness Local CA** from your browser or OS trust store anytime.
 
 ### Updating Safely
 

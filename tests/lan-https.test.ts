@@ -27,13 +27,13 @@ test("port validation and extraHosts parsing filter invalid entries", () => {
 test("bindAddress sanitization and resolution default to primary LAN IP", () => {
 	assert.equal(sanitizeBindAddress("auto"), "auto");
 	assert.equal(sanitizeBindAddress("0.0.0.0"), "0.0.0.0");
-	assert.equal(sanitizeBindAddress("192.168.1.13"), "192.168.1.13");
+	assert.equal(sanitizeBindAddress("192.168.1.50"), "192.168.1.50");
 	assert.equal(sanitizeBindAddress("bad host!"), "auto");
 
-	assert.equal(resolveBindHost("auto", ["192.168.1.13", "10.0.0.5"]), "192.168.1.13");
+	assert.equal(resolveBindHost("auto", ["192.168.1.50", "10.0.0.5"]), "192.168.1.50");
 	assert.equal(resolveBindHost("auto", []), "0.0.0.0");
-	assert.equal(resolveBindHost("0.0.0.0", ["192.168.1.13"]), "0.0.0.0");
-	assert.equal(resolveBindHost("10.0.0.5", ["192.168.1.13"]), "10.0.0.5");
+	assert.equal(resolveBindHost("0.0.0.0", ["192.168.1.50"]), "0.0.0.0");
+	assert.equal(resolveBindHost("10.0.0.5", ["192.168.1.50"]), "10.0.0.5");
 });
 
 test("formatLaunchCommand omits --app when inside app root and quotes paths with spaces", () => {
