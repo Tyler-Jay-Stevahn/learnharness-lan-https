@@ -1,6 +1,6 @@
-# LAN HTTPS for LearnHarness (v0.4.0)
+# LAN HTTPS for LearnHarness (v0.4.1)
 
-> **Version `0.4.0`** — Built and verified for [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-11-gbf120199`, commit [`bf120199`](https://github.com/amosblomqvist/learnharness/commit/bf120199)). If you report an issue on a newer LearnHarness release, please include your LearnHarness version/commit.
+> **Version `0.4.1`** — Built and verified for [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-12-g8d2899cb`, commit [`8d2899cb`](https://github.com/amosblomqvist/learnharness/commit/8d2899cb)). If you report an issue on a newer LearnHarness release, please include your LearnHarness version/commit.
 >
 > **Important — How Launching Works:** Restarting LearnHarness with `npm run dev` will always start plain HTTP on `http://localhost:3000`. After enabling this plugin once, you start LearnHarness using the plugin's bundled launcher (`node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs"`) **instead of `npm run dev`** (put it in your startup script once, and every setting you save in **Settings → LAN HTTPS** loads automatically on restart).
 
@@ -28,8 +28,8 @@ Please understand what you are turning on before using this plugin:
 
 ## Requirements & Tested Baseline
 
-- LearnHarness **0.8.0** or newer.
-- Built and verified against [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-11-gbf120199`, commit [`bf120199`](https://github.com/amosblomqvist/learnharness/commit/bf120199)).
+- LearnHarness **0.9.0** or newer.
+- Built and verified against [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-12-g8d2899cb`, commit [`8d2899cb`](https://github.com/amosblomqvist/learnharness/commit/8d2899cb)).
 - `openssl` available on `PATH` (preinstalled on Linux and macOS; included with Git for Windows).
 - For Option 1 (Prebuilt ZIP): `curl` and `unzip` (Linux/macOS) or PowerShell (Windows).
 - For Option 2 (Build from source): `git`, Node.js 22+, and `npm`.
@@ -47,7 +47,7 @@ Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a differen
 ```bash
 PLUGINS_DIR="$HOME/learnharness/data/plugins"
 mkdir -p "$PLUGINS_DIR"
-curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.4.0/lan-https-0.4.0.zip" -o /tmp/lan-https.zip
+curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.4.1/lan-https-0.4.1.zip" -o /tmp/lan-https.zip
 rm -rf "$PLUGINS_DIR/lan-https/dist"
 unzip -qo /tmp/lan-https.zip -d "$PLUGINS_DIR"
 rm -f /tmp/lan-https.zip
@@ -59,7 +59,7 @@ rm -f /tmp/lan-https.zip
 $PluginsDir = "$HOME\learnharness\data\plugins"
 New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
 $ZipPath = Join-Path $env:TEMP "lan-https.zip"
-Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.4.0/lan-https-0.4.0.zip" -OutFile $ZipPath
+Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.4.1/lan-https-0.4.1.zip" -OutFile $ZipPath
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $PluginsDir "lan-https\dist")
 Expand-Archive -Path $ZipPath -DestinationPath $PluginsDir -Force
 Remove-Item -Force $ZipPath
@@ -75,7 +75,7 @@ Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a differen
 PLUGINS_DIR="$HOME/learnharness/data/plugins"
 mkdir -p "$PLUGINS_DIR"
 rm -rf /tmp/learnharness-lan-https
-git clone --branch v0.4.0 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
+git clone --branch v0.4.1 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
 cd /tmp/learnharness-lan-https
 npm ci
 npm run install:local -- "$PLUGINS_DIR"
@@ -90,7 +90,7 @@ $PluginsDir = "$HOME\learnharness\data\plugins"
 New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
 $BuildDir = Join-Path $env:TEMP "learnharness-lan-https"
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $BuildDir
-git clone --branch v0.4.0 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
+git clone --branch v0.4.1 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
 Push-Location $BuildDir
 npm ci
 npm run install:local -- "$PluginsDir"
@@ -147,4 +147,4 @@ Re-running either Option 1 or Option 2 replaces **only** `<plugins-directory>/la
 
 - **Created by:** Designed and implemented 100% by **Antigravity** (Google DeepMind).
 - **Plugin license:** **MIT License** (see `LICENSE`).
-- **Built for:** [LearnHarness](https://github.com/amosblomqvist/learnharness) (`v0.8.0` / `v0.9.0`, verified on commit `bf120199`).
+- **Built for:** [LearnHarness](https://github.com/amosblomqvist/learnharness) (`v0.9.0`, verified on commit `8d2899cb`).

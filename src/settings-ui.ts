@@ -196,7 +196,7 @@ export function mountLanHttpsSettings(
 	// ─── Compatibility / version footer (helps bug reports on future LearnHarness builds) ───
 	const compatNote = doc.createElement("p");
 	compatNote.className = "lh-https-hint";
-	compatNote.textContent = "LAN HTTPS v0.4.0 · Built and verified for LearnHarness v0.9.0 (d09a11ef).";
+	compatNote.textContent = "LAN HTTPS v0.4.1 · Built and verified for LearnHarness v0.9.0 (8d2899cb).";
 
 	// ─── Error ───
 	const errorEl = doc.createElement("p");
