@@ -3,7 +3,7 @@
   "id": "lan-https",
   "name": "LAN HTTPS",
   "icon": "shield-check",
-  "version": "0.3.7",
+  "version": "0.4.0",
   "minAppVersion": "0.8.0",
   "description": "Local CA, auto-SAN TLS certificate manager, and HTTPS launcher so LearnHarness works securely across your LAN without modifying core files.",
   "main": "main.js",

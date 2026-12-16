@@ -1,6 +1,6 @@
-# LAN HTTPS for LearnHarness (Beta — v0.3.7)
+# LAN HTTPS for LearnHarness (v0.4.0)
 
-> **Status: Beta (`v0.3.7`)** — Functional and tested locally, with further testing planned before a `1.0.0` release.
+> **Version `0.4.0`** — Built and verified for [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-2-gd09a11ef`, commit [`d09a11ef`](https://github.com/amosblomqvist/learnharness/commit/d09a11ef)). If you report an issue on a newer LearnHarness release, please include your LearnHarness version/commit.
 >
 > **Important — How Launching Works:** Restarting LearnHarness with `npm run dev` will always start plain HTTP on `http://localhost:3000`. After enabling this plugin once, you start LearnHarness using the plugin's bundled launcher (`node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs"`) **instead of `npm run dev`** (put it in your startup script once, and every setting you save in **Settings → LAN HTTPS** loads automatically on restart).
 
@@ -12,7 +12,7 @@ Please understand what you are turning on before using this plugin:
 
 1. **Anyone on the same Wi-Fi / network can access LearnHarness:** Launching on your LAN IP (or `0.0.0.0`) makes LearnHarness reachable from other devices on your network. LearnHarness does not have user accounts or a password, so anyone on the same network who knows your IP address and port could view your sessions and use your configured AI API keys. **Only use this on a trusted private network (like home Wi-Fi) — never on public Wi-Fi (coffee shops, hotels, airports).**
 2. **What trusting `ca-cert.pem` does:** Installing `ca-cert.pem` tells your browser or operating system to trust HTTPS certificates signed by this host computer. Your private signing key (`ca-key.pem`) stays on your host machine inside `data/tls/` and should **never** be shared with anyone. You can remove the CA from your browser or OS trust store anytime.
-3. **Why HTTPS is needed:** Browsers disable microphone access (`getUserMedia`) on non-localhost `http://` addresses, so HTTPS is simply what lets dictation work from a second computer on your home network.
+3. **Why HTTPS is needed:** Browsers disable microphone access (`getUserMedia`) on non-localhost `http://` addresses, so HTTPS is simply what lets dictation work from a second computer on the same network.
 
 ## Features
 
@@ -47,7 +47,7 @@ Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a differen
 ```bash
 PLUGINS_DIR="$HOME/learnharness/data/plugins"
 mkdir -p "$PLUGINS_DIR"
-curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.7/lan-https-0.3.7.zip" -o /tmp/lan-https.zip
+curl -fsSL "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.4.0/lan-https-0.4.0.zip" -o /tmp/lan-https.zip
 rm -rf "$PLUGINS_DIR/lan-https/dist"
 unzip -qo /tmp/lan-https.zip -d "$PLUGINS_DIR"
 rm -f /tmp/lan-https.zip
@@ -59,7 +59,7 @@ rm -f /tmp/lan-https.zip
 $PluginsDir = "$HOME\learnharness\data\plugins"
 New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
 $ZipPath = Join-Path $env:TEMP "lan-https.zip"
-Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.3.7/lan-https-0.3.7.zip" -OutFile $ZipPath
+Invoke-WebRequest -Uri "https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https/releases/download/v0.4.0/lan-https-0.4.0.zip" -OutFile $ZipPath
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $PluginsDir "lan-https\dist")
 Expand-Archive -Path $ZipPath -DestinationPath $PluginsDir -Force
 Remove-Item -Force $ZipPath
@@ -75,7 +75,7 @@ Set `PLUGINS_DIR` on the first line if your LearnHarness folder is in a differen
 PLUGINS_DIR="$HOME/learnharness/data/plugins"
 mkdir -p "$PLUGINS_DIR"
 rm -rf /tmp/learnharness-lan-https
-git clone --branch v0.3.7 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
+git clone --branch v0.4.0 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git /tmp/learnharness-lan-https
 cd /tmp/learnharness-lan-https
 npm ci
 npm run install:local -- "$PLUGINS_DIR"
@@ -90,7 +90,7 @@ $PluginsDir = "$HOME\learnharness\data\plugins"
 New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
 $BuildDir = Join-Path $env:TEMP "learnharness-lan-https"
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $BuildDir
-git clone --branch v0.3.7 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
+git clone --branch v0.4.0 --depth 1 https://github.com/Tyler-Jay-Stevahn/learnharness-lan-https.git $BuildDir
 Push-Location $BuildDir
 npm ci
 npm run install:local -- "$PluginsDir"
@@ -122,7 +122,7 @@ chmod +x "$HOME/learningharness.sh"
 ```
 
 4. Whenever you change **Port** or any option under **Advanced options** in **Settings → LAN HTTPS** and click **Save**, simply stop and restart that same launcher — your new saved settings take effect automatically.
-5. Open the `https://<your-lan-ip>:<port>` address printed in your terminal on this computer or another device on your home network.
+5. Open the `https://<your-lan-ip>:<port>` address printed in your terminal on this computer or another device on the same network.
 
 ### How to Trust the Certificate on Another Computer (Optional)
 
@@ -133,7 +133,11 @@ chmod +x "$HOME/learningharness.sh"
   - **macOS (Safari / system-wide):** Double-click `learnharness-local-ca.pem` to open **Keychain Access** → double-click **LearnHarness Local CA** → expand **Trust** → set **When using this certificate** to **Always Trust**.
   - **Windows (system-wide):** Rename `learnharness-local-ca.pem` to `learnharness-local-ca.crt` → double-click → **Install Certificate** → **Current User** → **Place all certificates in the following store** → **Trusted Root Certification Authorities** → **Finish**.
 
-Because your server certificate is signed by this CA, you only need to trust it once even if your home network IP changes later. You can remove **LearnHarness Local CA** from your browser or OS trust store anytime.
+Because your server certificate is signed by this CA, you only need to trust it once even if your local network IP changes later. You can remove **LearnHarness Local CA** from your browser or OS trust store anytime.
+
+### Troubleshooting
+
+- **Page partially loads or hangs after replacing a certificate or updating LearnHarness:** Your browser may still be holding cached assets or TLS session state from an earlier certificate. Try opening the address in a **Private / Incognito window**, doing a hard refresh (`Ctrl+Shift+R` / `Cmd+Shift+R`), or clearing browser cache/site data for that address.
 
 ### Updating Safely
 

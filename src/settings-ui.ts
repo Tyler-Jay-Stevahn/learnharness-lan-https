@@ -72,7 +72,7 @@ export function mountLanHttpsSettings(
 	} else if (isSecure) {
 		banner.dataset.state = "local";
 		badgeProps = { text: "Localhost" };
-		bannerText.textContent = "To use microphone dictation from another computer on your home network, start LearnHarness over HTTPS using the command below.";
+		bannerText.textContent = "To use microphone dictation from another computer on the same network, start LearnHarness over HTTPS using the command below.";
 	} else {
 		banner.dataset.state = "insecure";
 		badgeProps = { text: "Plain HTTP", color: "#f59e0b" };
@@ -92,7 +92,7 @@ export function mountLanHttpsSettings(
 	for (const itemText of [
 		"Anyone on your Wi-Fi / local network can open LearnHarness: LearnHarness has no login or password, so another person on the same network who knows your IP and port could view your sessions and use your connected AI API keys. Only use this on a trusted private network (like home Wi-Fi) — never on public Wi-Fi (coffee shops, hotels, airports).",
 		"What trusting the local certificate (ca-cert.pem) means: Installing ca-cert.pem tells your browser or device to trust HTTPS certificates signed by this host computer. Your private signing key (ca-key.pem) stays on this machine and should never be shared with anyone. You can remove the CA from your browser or OS anytime.",
-		"Why HTTPS is needed: Browsers block microphone access (dictation) on plain http:// network addresses, so HTTPS is what lets dictation work from another computer on your home network.",
+		"Why HTTPS is needed: Browsers block microphone access (dictation) on plain http:// network addresses, so HTTPS is what lets dictation work from another computer on the same network.",
 	]) {
 		const li = doc.createElement("li");
 		li.textContent = itemText;
@@ -193,13 +193,18 @@ export function mountLanHttpsSettings(
 	const advancedSlot = doc.createElement("div");
 	advancedSlot.className = "lh-https-advanced-slot";
 
+	// ─── Compatibility / version footer (helps bug reports on future LearnHarness builds) ───
+	const compatNote = doc.createElement("p");
+	compatNote.className = "lh-https-hint";
+	compatNote.textContent = "LAN HTTPS v0.4.0 · Built and verified for LearnHarness v0.9.0 (d09a11ef).";
+
 	// ─── Error ───
 	const errorEl = doc.createElement("p");
 	errorEl.className = "lh-https-error";
 	errorEl.setAttribute("role", "alert");
 	errorEl.hidden = true;
 
-	root.append(banner, consentCard, cmdSection, certRow, trustGuideSlot, urlsSection, portRow, advancedSlot, errorEl);
+	root.append(banner, consentCard, cmdSection, certRow, trustGuideSlot, urlsSection, portRow, advancedSlot, compatNote, errorEl);
 
 	async function runAction(fn: () => Promise<LanHttpsStatus>, markRestart = false) {
 		if (busy || disposed || signal.aborted) return;
@@ -390,7 +395,7 @@ export function mountLanHttpsSettings(
 
 				const note = doc.createElement("p");
 				note.className = "lh-https-hint";
-				note.textContent = "Because your server certificate is signed by this CA, you only have to trust it once even if your home network IP changes later. You can remove \"LearnHarness Local CA\" from your browser or OS anytime.";
+				note.textContent = "Because your server certificate is signed by this CA, you only have to trust it once even if your local network IP changes later. You can remove \"LearnHarness Local CA\" from your browser or OS anytime. If a browser ever shows a blank or partially loaded page after replacing a certificate, do a hard refresh (Ctrl+Shift+R / Cmd+Shift+R) or clear cached site data for this address.";
 
 				wrap.append(quick, perm, list, note);
 				body.appendChild(wrap);
