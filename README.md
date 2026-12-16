@@ -1,6 +1,6 @@
 # LAN HTTPS for LearnHarness (v0.4.0)
 
-> **Version `0.4.0`** — Built and verified for [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-2-gd09a11ef`, commit [`d09a11ef`](https://github.com/amosblomqvist/learnharness/commit/d09a11ef)). If you report an issue on a newer LearnHarness release, please include your LearnHarness version/commit.
+> **Version `0.4.0`** — Built and verified for [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-11-gbf120199`, commit [`bf120199`](https://github.com/amosblomqvist/learnharness/commit/bf120199)). If you report an issue on a newer LearnHarness release, please include your LearnHarness version/commit.
 >
 > **Important — How Launching Works:** Restarting LearnHarness with `npm run dev` will always start plain HTTP on `http://localhost:3000`. After enabling this plugin once, you start LearnHarness using the plugin's bundled launcher (`node "$HOME/learnharness/data/plugins/lan-https/dist/launch.cjs"`) **instead of `npm run dev`** (put it in your startup script once, and every setting you save in **Settings → LAN HTTPS** loads automatically on restart).
 
@@ -29,7 +29,7 @@ Please understand what you are turning on before using this plugin:
 ## Requirements & Tested Baseline
 
 - LearnHarness **0.8.0** or newer.
-- Built and verified against [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-2-gd09a11ef`, commit [`d09a11ef`](https://github.com/amosblomqvist/learnharness/commit/d09a11ef)).
+- Built and verified against [`amosblomqvist/learnharness`](https://github.com/amosblomqvist/learnharness) **v0.9.0** (`v0.9.0-11-gbf120199`, commit [`bf120199`](https://github.com/amosblomqvist/learnharness/commit/bf120199)).
 - `openssl` available on `PATH` (preinstalled on Linux and macOS; included with Git for Windows).
 - For Option 1 (Prebuilt ZIP): `curl` and `unzip` (Linux/macOS) or PowerShell (Windows).
 - For Option 2 (Build from source): `git`, Node.js 22+, and `npm`.
@@ -147,4 +147,4 @@ Re-running either Option 1 or Option 2 replaces **only** `<plugins-directory>/la
 
 - **Created by:** Designed and implemented 100% by **Antigravity** (Google DeepMind).
 - **Plugin license:** **MIT License** (see `LICENSE`).
-- **Built for:** [LearnHarness](https://github.com/amosblomqvist/learnharness) (`v0.8.0` / `v0.9.0`, verified on commit `d09a11ef`).
+- **Built for:** [LearnHarness](https://github.com/amosblomqvist/learnharness) (`v0.8.0` / `v0.9.0`, verified on commit `bf120199`).
